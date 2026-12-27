@@ -1,7 +1,7 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Этап 9:** создание дашборда аналитики SLA/KPI (`/analytics` + `/api/analytics/summary`, 4 графика Chart.js с реакцией на смену темы) и тестов `AnalyticsControllerTest`.
+- **Этап 10:** подготовка Docker-стека (`Dockerfile`, `compose.yaml`), обновление документации деплоя, сборка JAR и финальная проверка UI в браузере.
 
 ## Выполненные этапы
 - **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
@@ -12,6 +12,7 @@
 - **Этап 6:** создан веб-интерфейс в стиле **Graphite IT Ops + Light Theme** (`vyze.css`, `fragments/layout.html`, `/tickets`, `/tickets/new`, `/tickets/{id}`, `/cmdb`, `/rules` и соответствующие контроллеры). Сборка и все 9 тестов зелёные.
 - **Этап 7:** реализован проактивный мониторинг `MonitoringService` (`@Scheduled`, HTTP/TCP проверка, дедупликация открытых инцидентов), кнопки «Симулировать сбой» / «Восстановить» в `/cmdb`, `MonitoringServiceTest`. Все 10 тестов зелёные.
 - **Этап 8:** реализован `TelegramBotService` (отправка через `tg-api.govana.site`, опциональный long-polling, единый `handleCallback`), веб-симулятор `/telegram-sim` и `TelegramBotServiceTest`. Все 11 тестов зелёные.
+- **Этап 9:** созданы `AnalyticsController` (`/analytics` и `/api/analytics/summary`), `dashboard.html` с 4 графиками Chart.js (реагируют на переключение темы) и `AnalyticsControllerTest`. Все 13 тестов зелёные.
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.

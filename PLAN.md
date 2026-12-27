@@ -10,5 +10,5 @@
 | 6 | Веб-интерфейс Thymeleaf + HTMX (Graphite/Light) | ✅ Готово | `/tickets`, `/tickets/new`, `/tickets/{id}`, `/cmdb`, `/rules`, переключатель темы |
 | 7 | Проактивный мониторинг и симуляция сбоев | ✅ Готово | `@Scheduled` опрос, дедупликация тикетов, кнопки в CMDB, тесты |
 | 8 | Telegram Bot API + веб-симулятор | ✅ Готово | Отправка карточек через `tg-api.govana.site`, обработка callback, `/telegram-sim`, тесты |
-| 9 | CSAT-оценка и дашборд SLA/KPI (Chart.js) | 🔄 В работе | Форма CSAT в карточке тикета, `/analytics` с 4 графиками, `/api/analytics/summary`, тесты |
-| 10 | Docker-стек и подготовка к `servicedesk.govana.site` | ⏳ Ожидает | Multi-stage `Dockerfile`, `compose.yaml`, `mvnw package`, финальная проверка в браузере |
+| 9 | CSAT-оценка и дашборд SLA/KPI (Chart.js) | ✅ Готово | Форма CSAT в карточке тикета, `/analytics` с 4 графиками, `/api/analytics/summary`, тесты |
+| 10 | Docker-стек и подготовка к `servicedesk.govana.site` | 🔄 В работе | Multi-stage `Dockerfile`, `compose.yaml`, `mvnw package`, финальная проверка в браузере |

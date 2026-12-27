@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Аналитика SLA и KPI')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('analytics')}"></header>
+
+    <main class="main-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Аналитика SLA и KPI</h1>
+                <p class="muted">Прозрачный контроль дедлайнов, рейтинга инженеров (CSAT) и затрат времени на узлы CMDB.</p>
+            </div>
+            <span class="badge tabular" th:text="'Всего заявок: ' + ${dashboard.totalTickets}">Всего заявок: 14</span>
+        </div>
+
+        <div class="kpi-strip">
+            <div class="kpi-card">
+                <div class="kpi-label">Соблюдение SLA</div>
+                <div class="kpi-value tabular" th:text="${dashboard.slaCompliancePercent} + '%'">81.8%</div>
+                <div class="kpi-sub tabular" th:text="'В срок: ' + ${dashboard.slaMetCount} + ' · Просрочено: ' + ${dashboard.slaBreachedCount}">В срок: 9</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Средний CSAT</div>
+                <div class="kpi-value tabular" th:text="${dashboard.avgCsat} + ' / 5'">4.7 / 5</div>
+                <div class="kpi-sub">По закрытым оценкам сотрудников</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Среднее время решения (MTTR)</div>
+                <div class="kpi-value tabular" th:text="${dashboard.avgResolutionMinutes} + ' мин'">90 мин</div>
+                <div class="kpi-sub">От создания до STATUS=RESOLVED</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Открыто сейчас</div>
+                <div class="kpi-value tabular" th:text="${dashboard.openTickets}">3</div>
+                <div class="kpi-sub tabular" th:text="'L2: ' + ${dashboard.lineDistribution['L2']} + ' · L3: ' + ${dashboard.lineDistribution['L3']}">L2 / L3</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <section class="gd-panel">
+                <h2 class="panel-title">Соблюдение SLA</h2>
+                <p class="muted" style="margin-bottom:10px;font-size:12px;">Доля заявок, решённых в срок относительно дедлайна.</p>
+                <div class="chart-box"><canvas id="slaChart"></canvas></div>
+            </section>
+
+            <section class="gd-panel">
+                <h2 class="panel-title">Рейтинг инженеров (закрыто и CSAT)</h2>
+                <p class="muted" style="margin-bottom:10px;font-size:12px;">Количество завершённых заявок и средняя оценка качества.</p>
+                <div class="chart-box"><canvas id="engineerChart"></canvas></div>
+            </section>
+
+            <section class="gd-panel">
+                <h2 class="panel-title">Топ самых ломающихся узлов CMDB</h2>
+                <p class="muted" style="margin-bottom:10px;font-size:12px;">Количество обращений и проактивных инцидентов на единицу техники.</p>
+                <div class="chart-box"><canvas id="faultyAssetsChart"></canvas></div>
+            </section>
+
+            <section class="gd-panel">
+                <h2 class="panel-title">Трудозатраты по оборудованию (мин)</h2>
+                <p class="muted" style="margin-bottom:10px;font-size:12px;">Помогает планировать замену техники и ИТ-бюджет.</p>
+                <div class="chart-box"><canvas id="effortChart"></canvas></div>
+            </section>
+        </div>
+
+        <div class="charts-grid">
+            <section class="gd-panel">
+                <h2 class="panel-title" style="margin-bottom:12px;">KPI сотрудников поддержки</h2>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Инженер</th>
+                            <th>Роль</th>
+                            <th>Закрыто</th>
+                            <th>В работе</th>
+                            <th>CSAT</th>
+                            <th>Минут</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="e : ${dashboard.engineerKpis}">
+                            <td style="font-weight:500;" th:text="${e.fullName}">—</td>
+                            <td class="muted" th:text="${e.roleLabel}">—</td>
+                            <td class="tabular" th:text="${e.resolvedCount}">0</td>
+                            <td class="tabular" th:text="${e.openCount}">0</td>
+                            <td class="tabular"><span class="badge badge-ok" th:text="${e.avgCsat > 0 ? e.avgCsat + ' / 5' : '—'}">—</span></td>
+                            <td class="tabular" th:text="${e.totalMinutes}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="gd-panel">
+                <h2 class="panel-title" style="margin-bottom:12px;">Проблемное оборудование (CMDB)</h2>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Инв. номер</th>
+                            <th>Устройство</th>
+                            <th>Тип</th>
+                            <th>Инцидентов</th>
+                            <th>Трудозатраты</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${dashboard.faultyAssets}">
+                            <td class="tabular" style="font-weight:600;" th:text="${a.inventoryCode}">—</td>
+                            <td th:text="${a.name}">—</td>
+                            <td class="muted" th:text="${a.assetType}">—</td>
+                            <td class="tabular" th:text="${a.incidentCount}">0</td>
+                            <td class="tabular" th:text="${a.totalMinutes} + ' мин'">0 мин</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    let cachedData = null;
+    let charts = [];
+
+    function paletteForTheme() {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        return {
+            text: isLight ? '#374151' : '#b7bdc1',
+            grid: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(231, 239, 244, 0.08)',
+            primary: isLight ? '#111827' : '#e5eaee',
+            secondary: isLight ? '#64748b' : '#7b8790',
+            ok: isLight ? '#16a34a' : '#4ade80',
+            bad: isLight ? '#dc2626' : '#f87171',
+            warn: isLight ? '#d97706' : '#fbbf24'
+        };
+    }
+
+    function destroyCharts() {
+        charts.forEach(c => c.destroy());
+        charts = [];
+    }
+
+    function renderCharts(data) {
+        destroyCharts();
+        const p = paletteForTheme();
+        Chart.defaults.color = p.text;
+        Chart.defaults.font.family = '"Instrument Sans", "Inter", "Segoe UI", sans-serif';
+
+        // 1. SLA Doughnut
+        charts.push(new Chart(document.getElementById('slaChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['В срок SLA', 'Просрочено'],
+                datasets: [{
+                    data: [data.slaMetCount, data.slaBreachedCount],
+                    backgroundColor: [p.ok, p.bad],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '64%',
+                plugins: { legend: { position: 'bottom' } }
+            }
+        }));
+
+        // 2. Engineer KPI
+        charts.push(new Chart(document.getElementById('engineerChart'), {
+            type: 'bar',
+            data: {
+                labels: data.engineerKpis.map(e => e.fullName),
+                datasets: [
+                    {
+                        label: 'Закрыто заявок',
+                        data: data.engineerKpis.map(e => e.resolvedCount),
+                        backgroundColor: p.primary,
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Средний CSAT (×1)',
+                        data: data.engineerKpis.map(e => e.avgCsat),
+                        backgroundColor: p.ok,
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: p.grid } }
+                },
+                plugins: { legend: { position: 'bottom' } }
+            }
+        }));
+
+        // 3. Faulty assets horizontal bar
+        charts.push(new Chart(document.getElementById('faultyAssetsChart'), {
+            type: 'bar',
+            data: {
+                labels: data.faultyAssets.map(a => a.inventoryCode),
+                datasets: [{
+                    label: 'Инцидентов',
+                    data: data.faultyAssets.map(a => a.incidentCount),
+                    backgroundColor: p.warn,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: p.grid } },
+                    y: { grid: { display: false } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        }));
+
+        // 4. Effort minutes per asset
+        charts.push(new Chart(document.getElementById('effortChart'), {
+            type: 'bar',
+            data: {
+                labels: data.faultyAssets.map(a => a.inventoryCode),
+                datasets: [{
+                    label: 'Минуты',
+                    data: data.faultyAssets.map(a => a.totalMinutes),
+                    backgroundColor: p.secondary,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: p.grid } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        }));
+    }
+
+    fetch('/api/analytics/summary')
+        .then(r => r.json())
+        .then(data => {
+            cachedData = data;
+            renderCharts(data);
+        });
+
+    window.addEventListener('vyze-theme-changed', () => {
+        if (cachedData) renderCharts(cachedData);
+    });
+</script>
+</body>
+</html>
