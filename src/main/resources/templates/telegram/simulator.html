@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Telegram-бот (симулятор)')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('tg')}"></header>
+
+    <main class="main-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Telegram-бот «в полях»</h1>
+                <p class="muted">Веб-симулятор мобильных уведомлений инженерам с живыми инлайн-кнопками. Любое нажатие обновляет заявку в реальном времени.</p>
+            </div>
+            <div class="row">
+                <span th:if="${externalConfigured}" class="badge badge-ok" th:text="'Bot API подключён · ' + ${apiBaseUrl}">Подключён</span>
+                <span th:if="${!externalConfigured}" class="badge badge-info">Локальный режим (без TELEGRAM_BOT_TOKEN)</span>
+            </div>
+        </div>
+
+        <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <section class="gd-panel">
+            <div class="tg-list">
+                <div th:if="${#lists.isEmpty(notifications)}" class="muted" style="padding:20px 0;">
+                    Уведомлений пока нет. Создайте заявку или симулируйте сбой узла в CMDB.
+                </div>
+
+                <article class="tg-msg" th:each="n : ${notifications}">
+                    <div class="row-between">
+                        <div class="row" style="gap:8px;">
+                            <span class="badge badge-info">@VyzeDeskBot</span>
+                            <strong th:text="${n.recipient != null ? n.recipient.fullName : 'Очередь инженеров'}">Инженер</strong>
+                            <a th:href="@{/tickets/{id}(id=${n.ticket.id})}" class="badge tabular" style="text-decoration:underline;text-underline-offset:2px;" th:text="${n.ticket.ticketNumber}">VYZE-0001</a>
+                            <span class="badge"
+                                  th:classappend="${n.ticket.status.name() == 'CLOSED' or n.ticket.status.name() == 'RESOLVED'} ? ' badge-ok' : (${n.ticket.status.name() == 'ESCALATED'} ? ' badge-warn' : '')"
+                                  th:text="${n.ticket.status.displayName}">Статус</span>
+                        </div>
+                        <span class="timeline-meta tabular" th:text="${#temporals.format(n.createdAt, 'dd.MM.yyyy HH:mm')}">27.12 15:00</span>
+                    </div>
+
+                    <div class="tg-text" th:text="${n.messageText}">Текст сообщения</div>
+
+                    <div th:if="${n.actionTaken != null}" class="row" style="gap:8px;">
+                        <span class="badge badge-ok" th:text="'Выполнено: ' + ${n.actionTaken}">Выполнено</span>
+                        <span th:if="${n.deliveredExternally}" class="badge">Отправлено в Telegram</span>
+                    </div>
+
+                    <div th:if="${n.actionTaken == null and n.ticket.status.name() != 'CLOSED'}" class="tg-buttons">
+                        <form th:action="@{/telegram-sim/{id}/action(id=${n.id})}" method="post" style="margin:0;">
+                            <input type="hidden" name="action" value="take">
+                            <button type="submit" class="btn btn-primary btn-sm btn-block">Взять в работу</button>
+                        </form>
+                        <form th:action="@{/telegram-sim/{id}/action(id=${n.id})}" method="post" style="margin:0;">
+                            <input type="hidden" name="action" value="resolve">
+                            <button type="submit" class="btn btn-success btn-sm btn-block">Решено</button>
+                        </form>
+                        <form th:action="@{/telegram-sim/{id}/action(id=${n.id})}" method="post" style="margin:0;">
+                            <input type="hidden" name="action" value="escalate">
+                            <button type="submit" class="btn btn-warn btn-sm btn-block">Эскалация на L3</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>
