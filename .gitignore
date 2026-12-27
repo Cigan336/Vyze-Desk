@@ -1,0 +1,32 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# Env & secrets
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Databases & runtime data
+*.h2.db
+*.mv.db
+*.trace.db
+data/
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
