@@ -154,7 +154,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 "При закрытии месяца выскакивает ошибка доступа к базе.",
                 TicketCategory.SOFTWARE, TicketPriority.LOW, TicketStatus.RESOLVED, LineLevel.L2, TicketSource.USER,
                 ivanov, petrov, pcIvanov, now.minusDays(1), now.minusDays(1).plusHours(8));
-        t11.setResolvedAt(now.minusHours(5));
+        t11.setResolvedAt(now.minusDays(1).plusMinutes(95));
         t11.setTimeSpentMinutes(55);
         ticketRepo.save(t11);
         eventRepo.save(new TicketEvent(t11, null, TicketEventType.AUTO_DISPATCHED,

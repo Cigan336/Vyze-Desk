@@ -5,8 +5,8 @@
 | 1 | Документация, Git, `.env.example`, анализ конкурентов | ✅ Готово | Созданы `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `AGENTS.md`, `README.md`, коммит 1 |
 | 2 | Каркас Spring Boot 4.2.1 (Java 25 + Maven Wrapper) | ✅ Готово | `.\mvnw.cmd test` проходит на H2 и готов профиль PostgreSQL |
 | 3 | Модель данных CMDB/Service Desk и демо-данные | ✅ Готово | 6 JPA-сущностей, репозитории, `DemoDataSeeder` (14+ тикетов, 8 активов) |
-| 4 | Ядро бизнес-логики + JUnit 5 тесты (TDD) | 🔄 В работе | `AutoDispatchService`, `TicketWorkflowService`, `AnalyticsService`, зелёные тесты |
-| 5 | Spring Security, роли и 1-click демо-вход | ⏳ Ожидает | `/login` с 4 демо-кнопками, тесты прав доступа `MockMvc` |
+| 4 | Ядро бизнес-логики + JUnit 5 тесты (TDD) | ✅ Готово | `AutoDispatchService`, `TicketWorkflowService`, `AnalyticsService`, зелёные тесты |
+| 5 | Spring Security, роли и 1-click демо-вход | 🔄 В работе | `/login` с 4 демо-кнопками, тесты прав доступа `MockMvc` |
 | 6 | Веб-интерфейс Thymeleaf + HTMX (Graphite/Light) | ⏳ Ожидает | `/tickets`, `/tickets/new`, `/tickets/{id}`, `/cmdb`, `/rules`, переключатель темы |
 | 7 | Проактивный мониторинг и симуляция сбоев | ⏳ Ожидает | `@Scheduled` опрос, дедупликация тикетов, кнопки в CMDB, тесты |
 | 8 | Telegram Bot API + веб-симулятор | ⏳ Ожидает | Отправка карточек через `tg-api.govana.site`, обработка callback, `/telegram-sim`, тесты |
