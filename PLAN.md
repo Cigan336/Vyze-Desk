@@ -11,4 +11,4 @@
 | 7 | Проактивный мониторинг и симуляция сбоев | ✅ Готово | `@Scheduled` опрос, дедупликация тикетов, кнопки в CMDB, тесты |
 | 8 | Telegram Bot API + веб-симулятор | ✅ Готово | Отправка карточек через `tg-api.govana.site`, обработка callback, `/telegram-sim`, тесты |
 | 9 | CSAT-оценка и дашборд SLA/KPI (Chart.js) | ✅ Готово | Форма CSAT в карточке тикета, `/analytics` с 4 графиками, `/api/analytics/summary`, тесты |
-| 10 | Docker-стек и подготовка к `servicedesk.govana.site` | 🔄 В работе | Multi-stage `Dockerfile`, `compose.yaml`, `mvnw package`, финальная проверка в браузере |
+| 10 | Docker-стек и подготовка к `servicedesk.govana.site` | ✅ Готово | Multi-stage `Dockerfile`, `compose.yaml`, `mvnw package`, финальная проверка в браузере |

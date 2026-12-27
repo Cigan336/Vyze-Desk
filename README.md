@@ -81,4 +81,14 @@ copy .env.example .env
 
 ## Деплой через Docker (`servicedesk.govana.site`)
 
-Инструкция будет дополнена после создания `Dockerfile` и `compose.yaml` на Этапе 10.
+На `homeserver` (в папке `~/server/vyze-desk`):
+
+```bash
+git clone https://github.com/Cigan336/Vyze-Desk.git ~/server/vyze-desk
+cd ~/server/vyze-desk
+cp .env.example .env
+# Задайте надёжный DB_PASSWORD (и при необходимости TELEGRAM_BOT_TOKEN)
+docker compose up -d --build
+```
+
+Контейнер `vyze-desk-app` подключается к внешней сети `website1_default` и слушает порт `8080`, поэтому в Cloudflare Tunnel достаточно направить поддомен `servicedesk.govana.site` на `http://vyze-desk-app:8080`.

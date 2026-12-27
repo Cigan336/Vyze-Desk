@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vyze-desk-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vyzedesk
+      POSTGRES_USER: ${DB_USERNAME:-vyze}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_strong_password}
+    volumes:
+      - vyze_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-vyze} -d vyzedesk"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vyze-desk-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/vyzedesk
+      DB_USERNAME: ${DB_USERNAME:-vyze}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_strong_password}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_API_BASE_URL: ${TELEGRAM_API_BASE_URL:-https://tg-api.govana.site}
+      TELEGRAM_DEFAULT_CHAT_ID: ${TELEGRAM_DEFAULT_CHAT_ID:-}
+      TELEGRAM_POLLING_ENABLED: ${TELEGRAM_POLLING_ENABLED:-false}
+      VYZE_MONITORING_ENABLED: ${VYZE_MONITORING_ENABLED:-true}
+      VYZE_MONITORING_INTERVAL_MS: ${VYZE_MONITORING_INTERVAL_MS:-30000}
+    networks:
+      - internal
+      - website1_default
+
+volumes:
+  vyze_pgdata:
+
+networks:
+  internal:
+  website1_default:
+    external: true
