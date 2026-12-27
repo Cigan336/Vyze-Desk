@@ -1,10 +1,11 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Этап 1:** инициализация репозитория Git, подключение `origin`, создание проектной документации и анализа конкурентов.
+- **Этап 3:** создание модели данных (JPA-сущности CMDB/Service Desk), репозиториев и `DemoDataSeeder`.
 
 ## Выполненные этапы
-*(будут добавляться после каждого коммита)*
+- **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
+- **Этап 2:** развёрнут каркас Spring Boot 4.2.1 (Java 25, Maven Wrapper), профили `dev` (H2) и `prod` (PostgreSQL), `VyzeProperties`, `SchedulingConfig`. Стартовый тест контекста зелёный (`BUILD SUCCESS`).
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.
