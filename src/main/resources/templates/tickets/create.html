@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Новая заявка')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('new')}"></header>
+
+    <main class="main-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Создать заявку</h1>
+                <p class="muted">Вам не нужно вручную переписывать IP и характеристики ПК — система подтянет их из CMDB автоматически.</p>
+            </div>
+            <a th:href="@{/tickets}" class="btn btn-ghost">← К списку</a>
+        </div>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="detail-grid">
+            <section class="gd-panel">
+                <form th:action="@{/tickets}" method="post" class="stack-md">
+                    <div class="field">
+                        <label for="title">Краткая тема проблемы</label>
+                        <input class="gd-input" type="text" id="title" name="title" placeholder="Например: Не открывается 1С после перезагрузки" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="category">Категория (определяет авто-маршрутизацию L2/L3 и SLA)</label>
+                        <select class="gd-input" id="category" name="category" required>
+                            <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayName}"></option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="assetId">Оборудование CMDB</label>
+                        <select class="gd-input" id="assetId" name="assetId">
+                            <option value="" th:if="${myAsset != null}"
+                                    th:text="'Автоматически мой ПК: ' + ${myAsset.inventoryCode} + ' (' + ${myAsset.ipAddress} + ')'"></option>
+                            <option value="" th:if="${myAsset == null}">Автоматически (если закреплено за мной)</option>
+                            <option th:each="a : ${allAssets}" th:value="${a.id}"
+                                    th:text="${a.inventoryCode} + ' — ' + ${a.name} + ' (' + ${a.ipAddress} + ')'"></option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="description">Подробное описание</label>
+                        <textarea class="gd-input" id="description" name="description" rows="5"
+                                  placeholder="Опишите, что произошло, когда началось и какой текст ошибки видите." required></textarea>
+                    </div>
+
+                    <div class="row">
+                        <button type="submit" class="btn btn-primary">Отправить заявку (авто-диспетчеризация)</button>
+                        <a th:href="@{/tickets}" class="btn btn-ghost">Отмена</a>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="gd-panel gd-panel--raised">
+                <h2 class="panel-title">Автоматически прикрепится из CMDB</h2>
+                <p class="muted" style="margin-bottom:14px;">Система исключает «слепые» заявки, сразу добавляя контекст вашего рабочего места.</p>
+
+                <div th:if="${myAsset != null}" class="kv-list">
+                    <div class="kv-row"><span class="kv-key">Инв. номер</span><span class="kv-val tabular" th:text="${myAsset.inventoryCode}">PC-ACC-014</span></div>
+                    <div class="kv-row"><span class="kv-key">Устройство</span><span class="kv-val" th:text="${myAsset.name}">Рабочая станция</span></div>
+                    <div class="kv-row"><span class="kv-key">IP-адрес</span><span class="kv-val tabular" th:text="${myAsset.ipAddress}">10.10.2.14</span></div>
+                    <div class="kv-row"><span class="kv-key">CPU</span><span class="kv-val" th:text="${myAsset.cpu}">i5-12400</span></div>
+                    <div class="kv-row"><span class="kv-key">ОЗУ</span><span class="kv-val tabular" th:text="${myAsset.ramGb} + ' ГБ'">16 ГБ</span></div>
+                    <div class="kv-row"><span class="kv-key">ОС</span><span class="kv-val" th:text="${myAsset.osName}">Windows 11 Pro</span></div>
+                    <div class="kv-row"><span class="kv-key">Расположение</span><span class="kv-val" th:text="${myAsset.location}">Кабинет 204</span></div>
+                </div>
+                <div th:if="${myAsset == null}" class="alert alert-info" style="margin:0;">
+                    За вашей учётной записью пока не закреплён ПК — можно выбрать оборудование из списка слева.
+                </div>
+            </aside>
+        </div>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('CMDB — ИТ-инфраструктура')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('cmdb')}"></header>
+
+    <main class="main-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">CMDB — База ИТ-инфраструктуры</h1>
+                <p class="muted">Единый реестр ПК, серверов и сетевых узлов с проактивным контролем доступности.</p>
+            </div>
+        </div>
+
+        <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="kpi-strip">
+            <div class="kpi-card">
+                <div class="kpi-label">Всего активов</div>
+                <div class="kpi-value tabular" th:text="${#lists.size(assets)}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Под мониторингом</div>
+                <div class="kpi-value tabular" th:text="${monitoredCount}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Недоступны сейчас</div>
+                <div class="kpi-value tabular" th:text="${downCount}">0</div>
+            </div>
+        </div>
+
+        <section class="asset-grid" style="margin-bottom:24px;">
+            <article class="gd-panel asset-card" th:each="a : ${assets}">
+                <div class="row-between">
+                    <span class="badge tabular" th:text="${a.inventoryCode}">SRV-01</span>
+                    <span class="badge"
+                          th:classappend="${a.status.name() == 'UP'} ? ' badge-ok' : (${a.status.name() == 'DOWN'} ? ' badge-bad' : ' badge-warn')"
+                          th:text="${a.status.displayName}">Работает</span>
+                </div>
+                <div>
+                    <h2 class="panel-title" style="margin-bottom:2px;" th:text="${a.name}">Сервер</h2>
+                    <div class="muted" style="font-size:12px;" th:text="${a.assetType.displayName} + ' · ' + ${a.location}">Серверная</div>
+                </div>
+                <div class="kv-list">
+                    <div class="kv-row"><span class="kv-key">IP-адрес</span><span class="kv-val tabular" th:text="${a.ipAddress}">10.10.10.11</span></div>
+                    <div class="kv-row" th:if="${a.cpu != null}"><span class="kv-key">CPU</span><span class="kv-val" th:text="${a.cpu}">Xeon</span></div>
+                    <div class="kv-row" th:if="${a.ramGb != null}"><span class="kv-key">ОЗУ</span><span class="kv-val tabular" th:text="${a.ramGb} + ' ГБ'">128 ГБ</span></div>
+                    <div class="kv-row" th:if="${a.osName != null}"><span class="kv-key">ОС</span><span class="kv-val" th:text="${a.osName}">Ubuntu</span></div>
+                    <div class="kv-row"><span class="kv-key">Владелец</span><span class="kv-val" th:text="${a.owner != null ? a.owner.fullName : 'Общий узел'}">—</span></div>
+                </div>
+                <div class="row" style="margin-top:auto;padding-top:8px;"
+                     th:if="${currentUser != null and currentUser.role.staff and a.monitoringEnabled}">
+                    <span class="badge badge-info">Мониторинг ON</span>
+                    <div class="row" th:replace="~{::monitoringActions(${a})}"></div>
+                </div>
+            </article>
+        </section>
+
+        <!-- Блок добавления актива (доступен инженерам и руководителю) -->
+        <section class="gd-panel" th:if="${currentUser != null and currentUser.role.staff}">
+            <h2 class="panel-title" style="margin-bottom:12px;">Добавить актив в CMDB</h2>
+            <form th:action="@{/cmdb/new}" method="post" class="stack-md">
+                <div class="form-grid-2">
+                    <div class="field"><label for="inv">Инвентарный номер</label><input class="gd-input" id="inv" name="inventoryCode" placeholder="PC-DEV-099" required></div>
+                    <div class="field"><label for="name">Название</label><input class="gd-input" id="name" name="name" placeholder="Рабочая станция разработчика" required></div>
+                    <div class="field">
+                        <label for="type">Тип</label>
+                        <select class="gd-input" id="type" name="assetType">
+                            <option th:each="t : ${assetTypes}" th:value="${t.name()}" th:text="${t.displayName}"></option>
+                        </select>
+                    </div>
+                    <div class="field"><label for="ip">IP-адрес</label><input class="gd-input" id="ip" name="ipAddress" placeholder="10.10.5.99" required></div>
+                    <div class="field"><label for="cpu">CPU</label><input class="gd-input" id="cpu" name="cpu" placeholder="Intel Core i7-13700"></div>
+                    <div class="field"><label for="ram">ОЗУ (ГБ)</label><input class="gd-input" id="ram" type="number" name="ramGb" value="16"></div>
+                    <div class="field"><label for="os">ОС</label><input class="gd-input" id="os" name="osName" placeholder="Windows 11 Pro / Ubuntu 24.04"></div>
+                    <div class="field"><label for="loc">Расположение</label><input class="gd-input" id="loc" name="location" placeholder="Кабинет 401"></div>
+                    <div class="field">
+                        <label for="ownerId">Владелец</label>
+                        <select class="gd-input" id="ownerId" name="ownerId">
+                            <option value="">Без владельца (общий узел)</option>
+                            <option th:each="u : ${users}" th:value="${u.id}" th:text="${u.fullName} + ' (' + ${u.department} + ')'"></option>
+                        </select>
+                    </div>
+                    <div class="field"><label for="murl">URL проверки (необязательно)</label><input class="gd-input" id="murl" name="monitorUrl" placeholder="http://10.10.10.11/health"></div>
+                </div>
+                <label class="row" style="cursor:pointer;">
+                    <input type="checkbox" name="monitoringEnabled" value="true">
+                    <span>Включить проактивный мониторинг этого узла</span>
+                </label>
+                <div><button type="submit" class="btn btn-primary">Добавить актив</button></div>
+            </form>
+        </section>
+    </main>
+</div>
+
+<!-- Фрагмент кнопок мониторинга (будет расширен на Этапе 7) -->
+<th:block th:fragment="monitoringActions(a)"></th:block>
+
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

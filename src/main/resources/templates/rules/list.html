@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Правила маршрутизации')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('rules')}"></header>
+
+    <main class="main-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Правила авто-диспетчеризации (L1)</h1>
+                <p class="muted">Определяют, на какую линию, к какому специалисту и с каким дедлайном SLA направляется каждая заявка.</p>
+            </div>
+        </div>
+
+        <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+
+        <section class="gd-panel">
+            <div th:each="r : ${rules}">
+                <form th:id="'rule-form-' + ${r.id}" th:action="@{/rules/{id}(id=${r.id})}" method="post" style="display:none;"></form>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Категория</th>
+                        <th>Целевая линия</th>
+                        <th>Специализация</th>
+                        <th>Приоритет</th>
+                        <th>SLA (часов)</th>
+                        <th>Сохранение</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${rules}">
+                        <td style="font-weight:600;vertical-align:middle;" th:text="${r.category.displayName}">Категория</td>
+                        <td>
+                            <select class="gd-input" name="targetLine" th:attr="form='rule-form-' + ${r.id}" style="min-width:110px;">
+                                <option th:each="l : ${lines}" th:value="${l.name()}" th:text="${l.name()}" th:selected="${r.targetLine == l}"></option>
+                            </select>
+                        </td>
+                        <td>
+                            <select class="gd-input" name="targetSpecialization" th:attr="form='rule-form-' + ${r.id}" style="min-width:180px;">
+                                <option th:each="sp : ${specializations}" th:value="${sp.name()}" th:text="${sp.displayName}" th:selected="${r.targetSpecialization == sp}"></option>
+                            </select>
+                        </td>
+                        <td>
+                            <select class="gd-input" name="defaultPriority" th:attr="form='rule-form-' + ${r.id}" style="min-width:140px;">
+                                <option th:each="p : ${priorities}" th:value="${p.name()}" th:text="${p.displayName}" th:selected="${r.defaultPriority == p}"></option>
+                            </select>
+                        </td>
+                        <td>
+                            <input class="gd-input tabular" type="number" name="slaHours" min="1" max="168" th:value="${r.slaHours}" th:attr="form='rule-form-' + ${r.id}" style="max-width:96px;">
+                        </td>
+                        <td>
+                            <button type="submit" class="btn btn-primary btn-sm" th:attr="form='rule-form-' + ${r.id}">Сохранить</button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

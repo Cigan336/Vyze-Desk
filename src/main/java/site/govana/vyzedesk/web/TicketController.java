@@ -1,0 +1,201 @@
+package site.govana.vyzedesk.web;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import site.govana.vyzedesk.domain.*;
+import site.govana.vyzedesk.repository.AssetRepository;
+import site.govana.vyzedesk.repository.TicketEventRepository;
+import site.govana.vyzedesk.repository.TicketRepository;
+import site.govana.vyzedesk.repository.UserAccountRepository;
+import site.govana.vyzedesk.service.AutoDispatchService;
+import site.govana.vyzedesk.service.TicketWorkflowService;
+
+import java.security.Principal;
+import java.util.List;
+
+@Controller
+@RequestMapping("/tickets")
+public class TicketController {
+
+    private final TicketRepository ticketRepo;
+    private final TicketEventRepository eventRepo;
+    private final AssetRepository assetRepo;
+    private final UserAccountRepository userRepo;
+    private final AutoDispatchService autoDispatchService;
+    private final TicketWorkflowService workflowService;
+
+    public TicketController(TicketRepository ticketRepo,
+                            TicketEventRepository eventRepo,
+                            AssetRepository assetRepo,
+                            UserAccountRepository userRepo,
+                            AutoDispatchService autoDispatchService,
+                            TicketWorkflowService workflowService) {
+        this.ticketRepo = ticketRepo;
+        this.eventRepo = eventRepo;
+        this.assetRepo = assetRepo;
+        this.userRepo = userRepo;
+        this.autoDispatchService = autoDispatchService;
+        this.workflowService = workflowService;
+    }
+
+    @GetMapping
+    public String list(@RequestParam(required = false) TicketStatus status,
+                       @RequestParam(required = false) LineLevel line,
+                       @RequestParam(required = false) TicketPriority priority,
+                       @RequestParam(required = false, defaultValue = "false") boolean mine,
+                       Principal principal,
+                       Model model) {
+        UserAccount me = findUser(principal);
+        List<Ticket> tickets = (me != null && me.getRole() == Role.EMPLOYEE)
+                ? ticketRepo.findByRequesterOrderByCreatedAtDesc(me)
+                : ticketRepo.findAllByOrderByCreatedAtDesc();
+
+        if (status != null) {
+            tickets = tickets.stream().filter(t -> t.getStatus() == status).toList();
+        }
+        if (line != null) {
+            tickets = tickets.stream().filter(t -> t.getLineLevel() == line).toList();
+        }
+        if (priority != null) {
+            tickets = tickets.stream().filter(t -> t.getPriority() == priority).toList();
+        }
+        if (mine && me != null) {
+            tickets = tickets.stream()
+                    .filter(t -> (t.getAssignee() != null && t.getAssignee().getId().equals(me.getId()))
+                            || (t.getRequester() != null && t.getRequester().getId().equals(me.getId())))
+                    .toList();
+        }
+
+        long openCount = tickets.stream().filter(t -> t.getStatus().isOpen()).count();
+        long proactiveCount = tickets.stream().filter(t -> t.getSource() == TicketSource.PROACTIVE_MONITORING).count();
+
+        model.addAttribute("tickets", tickets);
+        model.addAttribute("openCount", openCount);
+        model.addAttribute("proactiveCount", proactiveCount);
+        model.addAttribute("statuses", TicketStatus.values());
+        model.addAttribute("lines", LineLevel.values());
+        model.addAttribute("priorities", TicketPriority.values());
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("selectedLine", line);
+        model.addAttribute("selectedPriority", priority);
+        model.addAttribute("mineOnly", mine);
+        return "tickets/list";
+    }
+
+    @GetMapping("/new")
+    public String createForm(Principal principal, Model model) {
+        UserAccount me = findUser(principal);
+        List<Asset> myAssets = me != null ? assetRepo.findByOwnerOrderByAssetTypeAsc(me) : List.of();
+        model.addAttribute("categories", TicketCategory.values());
+        model.addAttribute("myAsset", myAssets.isEmpty() ? null : myAssets.getFirst());
+        model.addAttribute("allAssets", assetRepo.findAllByOrderByAssetTypeAscInventoryCodeAsc());
+        return "tickets/create";
+    }
+
+    @PostMapping
+    public String create(@RequestParam String title,
+                         @RequestParam String description,
+                         @RequestParam TicketCategory category,
+                         @RequestParam(required = false) Long assetId,
+                         Principal principal,
+                         RedirectAttributes ra) {
+        UserAccount me = findUser(principal);
+        if (title == null || title.isBlank() || description == null || description.isBlank()) {
+            ra.addFlashAttribute("error", "Заполните тему и описание проблемы.");
+            return "redirect:/tickets/new";
+        }
+        Ticket ticket = autoDispatchService.createUserTicket(me, title.trim(), description.trim(), category, assetId);
+        ra.addFlashAttribute("success", "Создана заявка " + ticket.getTicketNumber()
+                + " — автоматически направлена на " + ticket.getLineLevel().name()
+                + (ticket.getAssignee() != null ? " (" + ticket.getAssignee().getFullName() + ")" : "") + ".");
+        return "redirect:/tickets/" + ticket.getId();
+    }
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id, Model model) {
+        Ticket ticket = workflowService.getTicket(id);
+        model.addAttribute("ticket", ticket);
+        model.addAttribute("events", eventRepo.findByTicketOrderByCreatedAtAsc(ticket));
+        return "tickets/detail";
+    }
+
+    @PostMapping("/{id}/take")
+    public String take(@PathVariable Long id, Principal principal, RedirectAttributes ra) {
+        try {
+            workflowService.takeInProgress(id, findUser(principal));
+            ra.addFlashAttribute("success", "Заявка взята в работу.");
+        } catch (RuntimeException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/tickets/" + id;
+    }
+
+    @PostMapping("/{id}/comment")
+    public String comment(@PathVariable Long id,
+                          @RequestParam String text,
+                          @RequestParam(required = false, defaultValue = "0") Integer minutesSpent,
+                          Principal principal,
+                          RedirectAttributes ra) {
+        try {
+            workflowService.addComment(id, findUser(principal), text, minutesSpent);
+            ra.addFlashAttribute("success", "Комментарий добавлен.");
+        } catch (RuntimeException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/tickets/" + id;
+    }
+
+    @PostMapping("/{id}/escalate")
+    public String escalate(@PathVariable Long id,
+                           @RequestParam(required = false) String reason,
+                           Principal principal,
+                           RedirectAttributes ra) {
+        try {
+            Ticket t = workflowService.escalateToL3(id, findUser(principal), reason);
+            ra.addFlashAttribute("success", "Заявка эскалирована на L3 ("
+                    + (t.getAssignee() != null ? t.getAssignee().getFullName() : "очередь L3") + ").");
+        } catch (RuntimeException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/tickets/" + id;
+    }
+
+    @PostMapping("/{id}/resolve")
+    public String resolve(@PathVariable Long id,
+                          @RequestParam(required = false) String note,
+                          @RequestParam(required = false, defaultValue = "0") Integer minutesSpent,
+                          Principal principal,
+                          RedirectAttributes ra) {
+        try {
+            workflowService.resolveTicket(id, findUser(principal), note, minutesSpent);
+            ra.addFlashAttribute("success", "Заявка отмечена как решённая. Ожидает оценки CSAT от сотрудника.");
+        } catch (RuntimeException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/tickets/" + id;
+    }
+
+    @PostMapping("/{id}/csat")
+    public String csat(@PathVariable Long id,
+                       @RequestParam int rating,
+                       @RequestParam(required = false) String comment,
+                       Principal principal,
+                       RedirectAttributes ra) {
+        try {
+            workflowService.submitCsat(id, findUser(principal), rating, comment);
+            ra.addFlashAttribute("success", "Спасибо! Ваша оценка CSAT (" + rating + "/5) сохранена, заявка закрыта.");
+        } catch (RuntimeException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/tickets/" + id;
+    }
+
+    private UserAccount findUser(Principal principal) {
+        if (principal == null) {
+            return null;
+        }
+        return userRepo.findByUsername(principal.getName()).orElse(null);
+    }
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${ticket.ticketNumber})}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('tickets')}"></header>
+
+    <main class="main-container">
+        <div class="page-header">
+            <div>
+                <div class="row" style="margin-bottom:6px;gap:8px;">
+                    <span class="badge tabular" th:text="${ticket.ticketNumber}">VYZE-0001</span>
+                    <span class="badge" th:text="${ticket.lineLevel.displayName}">L2</span>
+                    <span class="badge"
+                          th:classappend="${ticket.status.name() == 'CLOSED' or ticket.status.name() == 'RESOLVED'} ? ' badge-ok' : (${ticket.status.name() == 'ESCALATED'} ? ' badge-warn' : ' badge-info')"
+                          th:text="${ticket.status.displayName}">В работе</span>
+                    <span th:if="${ticket.source.name() == 'PROACTIVE_MONITORING'}" class="badge badge-bad">Проактивный алерт</span>
+                </div>
+                <h1 class="page-title" th:text="${ticket.title}">Тема заявки</h1>
+            </div>
+            <a th:href="@{/tickets}" class="btn btn-ghost">← К списку</a>
+        </div>
+
+        <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="detail-grid">
+            <div class="stack-lg">
+                <section class="gd-panel">
+                    <h2 class="panel-title">Описание</h2>
+                    <p style="white-space:pre-wrap;margin:8px 0 0;" th:text="${ticket.description}">Текст</p>
+                </section>
+
+                <!-- Панель действий инженера / руководителя -->
+                <section class="gd-panel" th:if="${currentUser != null and currentUser.role.staff and ticket.status.name() != 'CLOSED'}">
+                    <h2 class="panel-title">Действия инженера</h2>
+                    <div class="stack-md" style="margin-top:12px;">
+                        <form th:if="${ticket.status.name() == 'NEW' or ticket.status.name() == 'ESCALATED'}"
+                              th:action="@{/tickets/{id}/take(id=${ticket.id})}" method="post">
+                            <button type="submit" class="btn btn-primary">Взять в работу</button>
+                        </form>
+
+                        <form th:action="@{/tickets/{id}/comment(id=${ticket.id})}" method="post" class="stack-sm">
+                            <div class="field">
+                                <label for="commentText">Диагностика / комментарий</label>
+                                <textarea class="gd-input" id="commentText" name="text" placeholder="Что проверили или сделали..." required></textarea>
+                            </div>
+                            <div class="row">
+                                <input class="gd-input" type="number" name="minutesSpent" min="0" value="15" style="max-width:140px;" placeholder="Минуты">
+                                <span class="muted" style="font-size:12px;">мин. трудозатрат</span>
+                                <button type="submit" class="btn">Добавить запись</button>
+                            </div>
+                        </form>
+
+                        <div class="form-grid-2">
+                            <form th:if="${ticket.lineLevel.name() != 'L3' and ticket.status.name() != 'RESOLVED'}"
+                                  th:action="@{/tickets/{id}/escalate(id=${ticket.id})}" method="post" class="stack-sm gd-panel gd-panel--recessed" style="padding:14px;">
+                                <label for="escReason" style="font-size:12px;font-weight:600;">Эскалация на L3</label>
+                                <input class="gd-input" id="escReason" type="text" name="reason" placeholder="Причина передачи старшему инженеру">
+                                <button type="submit" class="btn btn-warn">Эскалировать на L3</button>
+                            </form>
+
+                            <form th:if="${ticket.status.name() != 'RESOLVED'}"
+                                  th:action="@{/tickets/{id}/resolve(id=${ticket.id})}" method="post" class="stack-sm gd-panel gd-panel--recessed" style="padding:14px;">
+                                <label for="resNote" style="font-size:12px;font-weight:600;">Завершить заявку</label>
+                                <input class="gd-input" id="resNote" type="text" name="note" placeholder="Кратко: как устранили проблему">
+                                <div class="row">
+                                    <input class="gd-input" type="number" name="minutesSpent" min="0" value="20" style="max-width:110px;">
+                                    <button type="submit" class="btn btn-success">Отметить решённой</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Оценка CSAT после решения -->
+                <section class="gd-panel gd-panel--raised" th:if="${ticket.status.name() == 'RESOLVED'}">
+                    <h2 class="panel-title">Оценка качества решения (CSAT)</h2>
+                    <p class="muted" style="margin-bottom:12px;">Оцените работу инженера от 1 до 5, чтобы закрыть заявку и обновить рейтинг KPI.</p>
+                    <form th:action="@{/tickets/{id}/csat(id=${ticket.id})}" method="post" class="stack-sm">
+                        <div class="csat-stars">
+                            <label class="csat-option" th:each="star : ${#numbers.sequence(1,5)}">
+                                <input type="radio" name="rating" th:value="${star}" th:checked="${star == 5}">
+                                <span class="tabular" th:text="${star} + ' ★'">5 ★</span>
+                            </label>
+                        </div>
+                        <input class="gd-input" type="text" name="comment" placeholder="Комментарий к оценке (необязательно)">
+                        <div><button type="submit" class="btn btn-primary">Отправить оценку и закрыть</button></div>
+                    </form>
+                </section>
+
+                <section class="gd-panel gd-panel--raised" th:if="${ticket.csatRating != null}">
+                    <div class="row-between">
+                        <h2 class="panel-title" style="margin:0;">Оценка качества (CSAT)</h2>
+                        <span class="badge badge-ok tabular" th:text="${ticket.csatRating} + ' / 5 ★'">5 / 5 ★</span>
+                    </div>
+                    <p th:if="${ticket.csatComment != null and !ticket.csatComment.isBlank()}" class="text-secondary" style="margin:8px 0 0;" th:text="${ticket.csatComment}"></p>
+                </section>
+
+                <!-- История событий -->
+                <section class="gd-panel">
+                    <h2 class="panel-title" style="margin-bottom:12px;">История диагностики и переходов</h2>
+                    <div class="timeline">
+                        <div class="timeline-item" th:each="ev : ${events}">
+                            <div class="timeline-head">
+                                <div class="row" style="gap:6px;">
+                                    <span class="badge" th:text="${ev.eventType.displayName}">Событие</span>
+                                    <strong th:text="${ev.author != null ? ev.author.fullName : 'Система Vyze Desk'}">Система</strong>
+                                </div>
+                                <span class="timeline-meta tabular" th:text="${#temporals.format(ev.createdAt, 'dd.MM.yyyy HH:mm')}">27.12.2026 12:00</span>
+                            </div>
+                            <div th:text="${ev.message}">Текст события</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Правый сайдбар: параметры и CMDB -->
+            <aside class="stack-lg">
+                <section class="gd-panel gd-panel--raised">
+                    <h2 class="panel-title" style="margin-bottom:12px;">Параметры тикета</h2>
+                    <div class="kv-list">
+                        <div class="kv-row"><span class="kv-key">Категория</span><span class="kv-val" th:text="${ticket.category.displayName}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Приоритет</span><span class="kv-val" th:text="${ticket.priority.displayName}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Автор</span><span class="kv-val" th:text="${ticket.requester != null ? ticket.requester.fullName : 'Автомониторинг'}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Исполнитель</span><span class="kv-val" th:text="${ticket.assignee != null ? ticket.assignee.fullName : 'В очереди'}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Создана</span><span class="kv-val tabular" th:text="${#temporals.format(ticket.createdAt, 'dd.MM.yyyy HH:mm')}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Дедлайн SLA</span><span class="kv-val tabular" th:text="${#temporals.format(ticket.slaDeadline, 'dd.MM.yyyy HH:mm')}">—</span></div>
+                        <div class="kv-row">
+                            <span class="kv-key">Статус SLA</span>
+                            <span class="kv-val">
+                                <span th:if="${ticket.slaBreached}" class="badge badge-bad">Просрочен</span>
+                                <span th:if="${!ticket.slaBreached}" class="badge badge-ok">В сроке</span>
+                            </span>
+                        </div>
+                        <div class="kv-row"><span class="kv-key">Трудозатраты</span><span class="kv-val tabular" th:text="${ticket.timeSpentMinutes} + ' мин'">0 мин</span></div>
+                    </div>
+                </section>
+
+                <section class="gd-panel" th:if="${ticket.asset != null}">
+                    <div class="row-between" style="margin-bottom:12px;">
+                        <h2 class="panel-title" style="margin:0;">Контекст CMDB</h2>
+                        <span class="badge"
+                              th:classappend="${ticket.asset.status.name() == 'UP'} ? ' badge-ok' : ' badge-bad'"
+                              th:text="${ticket.asset.status.displayName}">Работает</span>
+                    </div>
+                    <div class="kv-list">
+                        <div class="kv-row"><span class="kv-key">Инв. номер</span><span class="kv-val tabular" th:text="${ticket.asset.inventoryCode}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Название</span><span class="kv-val" th:text="${ticket.asset.name}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Тип</span><span class="kv-val" th:text="${ticket.asset.assetType.displayName}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">IP-адрес</span><span class="kv-val tabular" th:text="${ticket.asset.ipAddress}">—</span></div>
+                        <div class="kv-row" th:if="${ticket.asset.cpu != null}"><span class="kv-key">CPU</span><span class="kv-val" th:text="${ticket.asset.cpu}">—</span></div>
+                        <div class="kv-row" th:if="${ticket.asset.ramGb != null}"><span class="kv-key">ОЗУ</span><span class="kv-val tabular" th:text="${ticket.asset.ramGb} + ' ГБ'">—</span></div>
+                        <div class="kv-row" th:if="${ticket.asset.osName != null}"><span class="kv-key">ОС</span><span class="kv-val" th:text="${ticket.asset.osName}">—</span></div>
+                        <div class="kv-row" th:if="${ticket.asset.location != null}"><span class="kv-key">Локация</span><span class="kv-val" th:text="${ticket.asset.location}">—</span></div>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

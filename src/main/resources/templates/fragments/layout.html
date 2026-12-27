@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' — Vyze Desk'">Vyze Desk</title>
+    <script>
+        (function () {
+            const t = localStorage.getItem('vyze-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/vyze.css}" href="/css/vyze.css">
+    <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+</head>
+<body>
+
+<header class="topbar" th:fragment="header(activeTab)">
+    <div class="topbar-inner">
+        <a th:href="@{/tickets}" class="brand">
+            <span class="brand-mark">V</span>
+            <div>
+                <div class="brand-name">Vyze Desk</div>
+                <div class="brand-sub">Service Desk &amp; CMDB</div>
+            </div>
+        </a>
+
+        <nav class="nav-links" aria-label="Основная навигация">
+            <a th:href="@{/tickets}" class="nav-link" th:classappend="${activeTab == 'tickets'} ? ' active' : ''">Заявки</a>
+            <a th:href="@{/tickets/new}" class="nav-link" th:classappend="${activeTab == 'new'} ? ' active' : ''">+ Новая заявка</a>
+            <a th:href="@{/cmdb}" class="nav-link" th:classappend="${activeTab == 'cmdb'} ? ' active' : ''">CMDB</a>
+            <a th:if="${currentUser != null and currentUser.role.staff}"
+               th:href="@{/telegram-sim}" class="nav-link" th:classappend="${activeTab == 'tg'} ? ' active' : ''">Telegram-бот</a>
+            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}"
+               th:href="@{/rules}" class="nav-link" th:classappend="${activeTab == 'rules'} ? ' active' : ''">Правила</a>
+            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}"
+               th:href="@{/analytics}" class="nav-link" th:classappend="${activeTab == 'analytics'} ? ' active' : ''">Аналитика SLA/KPI</a>
+        </nav>
+
+        <div class="topbar-right">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleTheme()" aria-label="Переключить тему">
+                <span class="theme-label">Светлая тема</span>
+            </button>
+            <div class="user-pill" th:if="${currentUser != null}">
+                <span th:text="${currentUser.fullName}">Пользователь</span>
+                <span class="user-role" th:text="${currentUser.role.displayName}">Роль</span>
+            </div>
+            <form th:action="@{/logout}" method="post" style="margin:0;">
+                <button type="submit" class="btn btn-ghost btn-sm">Выход</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="themeScript">
+    <script>
+        function applyThemeLabel(theme) {
+            document.querySelectorAll('.theme-label').forEach(el => {
+                el.textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
+            });
+        }
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') || 'dark';
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('vyze-theme', next);
+            applyThemeLabel(next);
+            window.dispatchEvent(new CustomEvent('vyze-theme-changed', { detail: { theme: next } }));
+        }
+        applyThemeLabel(document.documentElement.getAttribute('data-theme') || 'dark');
+    </script>
+</div>
+
+</body>
+</html>
