@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — Vyze Desk</title>
+    <script>
+        (function () {
+            const t = localStorage.getItem('vyze-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/vyze.css}" href="/css/vyze.css">
+</head>
+<body class="login-page">
+<div class="login-shell">
+    <div class="login-topbar">
+        <div class="brand">
+            <span class="brand-mark">V</span>
+            <div>
+                <div class="brand-name">Vyze Desk</div>
+                <div class="brand-sub">Service Desk &amp; CMDB</div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="themeToggle" onclick="toggleTheme()" aria-label="Переключить тему">
+            <span class="theme-label">Светлая тема</span>
+        </button>
+    </div>
+
+    <div class="login-grid">
+        <section class="gd-panel login-card">
+            <h1 class="page-title">Вход в систему</h1>
+            <p class="muted" style="margin-bottom: 20px;">Автоматизированная поддержка пользователей с интегрированной базой ИТ-инфраструктуры.</p>
+
+            <div th:if="${param.error}" class="alert alert-error">Неверный логин или пароль.</div>
+            <div th:if="${param.logout}" class="alert alert-info">Вы вышли из системы.</div>
+
+            <form th:action="@{/login}" method="post" class="stack-md">
+                <div class="field">
+                    <label for="username">Логин</label>
+                    <input class="gd-input" type="text" id="username" name="username" autocomplete="username" placeholder="ivanov" required>
+                </div>
+                <div class="field">
+                    <label for="password">Пароль</label>
+                    <input class="gd-input" type="password" id="password" name="password" autocomplete="current-password" placeholder="•••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Войти</button>
+            </form>
+        </section>
+
+        <section class="gd-panel gd-panel--recessed login-card">
+            <h2 class="panel-title">Быстрый демо-вход (1 клик)</h2>
+            <p class="muted" style="margin-bottom: 16px;">Выберите роль, чтобы проверить сценарии работы без ручного ввода пароля (пароль для всех: <code>demo123</code>).</p>
+
+            <div class="demo-grid">
+                <form th:action="@{/login}" method="post">
+                    <input type="hidden" name="username" value="ivanov">
+                    <input type="hidden" name="password" value="demo123">
+                    <button type="submit" class="demo-card">
+                        <span class="demo-role">Сотрудник</span>
+                        <span class="demo-name">Иван Иванов</span>
+                        <span class="demo-desc">Создание заявок с авто-прикреплением ПК PC-ACC-014 и оценка CSAT</span>
+                    </button>
+                </form>
+
+                <form th:action="@{/login}" method="post">
+                    <input type="hidden" name="username" value="petrov">
+                    <input type="hidden" name="password" value="demo123">
+                    <button type="submit" class="demo-card">
+                        <span class="demo-role">Инженер L2</span>
+                        <span class="demo-name">Алексей Петров</span>
+                        <span class="demo-desc">Рабочие станции, эскалация на L3, трудозатраты и Telegram-симулятор</span>
+                    </button>
+                </form>
+
+                <form th:action="@{/login}" method="post">
+                    <input type="hidden" name="username" value="kuznetsov">
+                    <input type="hidden" name="password" value="demo123">
+                    <button type="submit" class="demo-card">
+                        <span class="demo-role">Старший инженер L3</span>
+                        <span class="demo-name">Сергей Кузнецов</span>
+                        <span class="demo-desc">Серверы, эскалации и проактивные инциденты мониторинга</span>
+                    </button>
+                </form>
+
+                <form th:action="@{/login}" method="post">
+                    <input type="hidden" name="username" value="director">
+                    <input type="hidden" name="password" value="demo123">
+                    <button type="submit" class="demo-card">
+                        <span class="demo-role">ИТ-руководитель</span>
+                        <span class="demo-name">Елена Волкова</span>
+                        <span class="demo-desc">Дашборд SLA/KPI, правила маршрутизации, CMDB и все заявки</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+<script>
+    function applyThemeLabel(theme) {
+        const el = document.querySelector('.theme-label');
+        if (el) el.textContent = theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme') || 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('vyze-theme', next);
+        applyThemeLabel(next);
+    }
+    applyThemeLabel(document.documentElement.getAttribute('data-theme') || 'dark');
+</script>
+</body>
+</html>
