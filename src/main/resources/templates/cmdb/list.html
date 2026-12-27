@@ -50,10 +50,15 @@
                     <div class="kv-row" th:if="${a.osName != null}"><span class="kv-key">ОС</span><span class="kv-val" th:text="${a.osName}">Ubuntu</span></div>
                     <div class="kv-row"><span class="kv-key">Владелец</span><span class="kv-val" th:text="${a.owner != null ? a.owner.fullName : 'Общий узел'}">—</span></div>
                 </div>
-                <div class="row" style="margin-top:auto;padding-top:8px;"
+                <div class="row-between" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle);"
                      th:if="${currentUser != null and currentUser.role.staff and a.monitoringEnabled}">
                     <span class="badge badge-info">Мониторинг ON</span>
-                    <div class="row" th:replace="~{::monitoringActions(${a})}"></div>
+                    <form th:if="${a.status.name() == 'UP'}" th:action="@{/cmdb/{id}/simulate-down(id=${a.id})}" method="post" style="margin:0;">
+                        <button type="submit" class="btn btn-danger btn-sm">Симулировать сбой</button>
+                    </form>
+                    <form th:if="${a.status.name() != 'UP'}" th:action="@{/cmdb/{id}/recover(id=${a.id})}" method="post" style="margin:0;">
+                        <button type="submit" class="btn btn-success btn-sm">Восстановить</button>
+                    </form>
                 </div>
             </article>
         </section>
@@ -94,9 +99,6 @@
         </section>
     </main>
 </div>
-
-<!-- Фрагмент кнопок мониторинга (будет расширен на Этапе 7) -->
-<th:block th:fragment="monitoringActions(a)"></th:block>
 
 <div th:replace="~{fragments/layout :: themeScript}"></div>
 </body>

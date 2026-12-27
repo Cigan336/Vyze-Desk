@@ -8,7 +8,7 @@
 | 4 | Ядро бизнес-логики + JUnit 5 тесты (TDD) | ✅ Готово | `AutoDispatchService`, `TicketWorkflowService`, `AnalyticsService`, зелёные тесты |
 | 5 | Spring Security, роли и 1-click демо-вход | ✅ Готово | `/login` с 4 демо-кнопками, тесты прав доступа `MockMvc` |
 | 6 | Веб-интерфейс Thymeleaf + HTMX (Graphite/Light) | ✅ Готово | `/tickets`, `/tickets/new`, `/tickets/{id}`, `/cmdb`, `/rules`, переключатель темы |
-| 7 | Проактивный мониторинг и симуляция сбоев | 🔄 В работе | `@Scheduled` опрос, дедупликация тикетов, кнопки в CMDB, тесты |
-| 8 | Telegram Bot API + веб-симулятор | ⏳ Ожидает | Отправка карточек через `tg-api.govana.site`, обработка callback, `/telegram-sim`, тесты |
+| 7 | Проактивный мониторинг и симуляция сбоев | ✅ Готово | `@Scheduled` опрос, дедупликация тикетов, кнопки в CMDB, тесты |
+| 8 | Telegram Bot API + веб-симулятор | 🔄 В работе | Отправка карточек через `tg-api.govana.site`, обработка callback, `/telegram-sim`, тесты |
 | 9 | CSAT-оценка и дашборд SLA/KPI (Chart.js) | ⏳ Ожидает | Форма CSAT в карточке тикета, `/analytics` с 4 графиками, `/api/analytics/summary`, тесты |
 | 10 | Docker-стек и подготовка к `servicedesk.govana.site` | ⏳ Ожидает | Multi-stage `Dockerfile`, `compose.yaml`, `mvnw package`, финальная проверка в браузере |

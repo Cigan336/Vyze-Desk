@@ -1,7 +1,7 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Этап 7:** реализация проактивного мониторинга узлов CMDB (`MonitoringService`), симуляции сбоев/восстановления и тестов дедупликации.
+- **Этап 8:** интеграция с Telegram Bot API (`TelegramBotService` с прокси `https://tg-api.govana.site`), веб-симулятор `/telegram-sim` и тесты callback-кнопок.
 
 ## Выполненные этапы
 - **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
@@ -10,6 +10,7 @@
 - **Этап 4:** реализованы `AutoDispatchService`, `TicketWorkflowService`, `AnalyticsService`, `TelegramNotificationPublisher` + `DatabaseOnlyNotificationPublisher`. Все 6 JUnit 5 тестов зелёные (`BUILD SUCCESS`).
 - **Этап 5:** настроены `SecurityConfig`, `CustomUserDetailsService`, `GlobalModelAdvice`, `/health`, `/login` с 4 кнопками быстрого демо-входа. Все 9 тестов (включая `SecurityAccessTest`) зелёные.
 - **Этап 6:** создан веб-интерфейс в стиле **Graphite IT Ops + Light Theme** (`vyze.css`, `fragments/layout.html`, `/tickets`, `/tickets/new`, `/tickets/{id}`, `/cmdb`, `/rules` и соответствующие контроллеры). Сборка и все 9 тестов зелёные.
+- **Этап 7:** реализован проактивный мониторинг `MonitoringService` (`@Scheduled`, HTTP/TCP проверка, дедупликация открытых инцидентов), кнопки «Симулировать сбой» / «Восстановить» в `/cmdb`, `MonitoringServiceTest`. Все 10 тестов зелёные.
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.

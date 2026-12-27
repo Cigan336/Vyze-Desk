@@ -7,9 +7,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import site.govana.vyzedesk.domain.Asset;
 import site.govana.vyzedesk.domain.AssetStatus;
 import site.govana.vyzedesk.domain.AssetType;
+import site.govana.vyzedesk.domain.Ticket;
 import site.govana.vyzedesk.domain.UserAccount;
 import site.govana.vyzedesk.repository.AssetRepository;
 import site.govana.vyzedesk.repository.UserAccountRepository;
+import site.govana.vyzedesk.service.MonitoringService;
+
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/cmdb")
@@ -17,10 +21,14 @@ public class CmdbController {
 
     private final AssetRepository assetRepo;
     private final UserAccountRepository userRepo;
+    private final MonitoringService monitoringService;
 
-    public CmdbController(AssetRepository assetRepo, UserAccountRepository userRepo) {
+    public CmdbController(AssetRepository assetRepo,
+                          UserAccountRepository userRepo,
+                          MonitoringService monitoringService) {
         this.assetRepo = assetRepo;
         this.userRepo = userRepo;
+        this.monitoringService = monitoringService;
     }
 
     @GetMapping
@@ -62,6 +70,26 @@ public class CmdbController {
         assetRepo.save(new Asset(code, name.trim(), assetType, ipAddress.trim(), cpu, ramGb, osName,
                 location, owner, AssetStatus.UP, monitoringEnabled, monitorUrl));
         ra.addFlashAttribute("success", "Актив " + code + " добавлен в CMDB.");
+        return "redirect:/cmdb";
+    }
+
+    @PostMapping("/{id}/simulate-down")
+    public String simulateDown(@PathVariable Long id, RedirectAttributes ra) {
+        Optional<Ticket> created = monitoringService.simulateOutage(id);
+        if (created.isPresent()) {
+            Ticket t = created.get();
+            ra.addFlashAttribute("success", "Симулирован сбой узла. Проактивно создана заявка " + t.getTicketNumber()
+                    + " (CRITICAL · L3) и отправлен алерт в Telegram.");
+        } else {
+            ra.addFlashAttribute("error", "Узел переведён в статус DOWN. По нему уже есть открытый инцидент (дубль не создан).");
+        }
+        return "redirect:/cmdb";
+    }
+
+    @PostMapping("/{id}/recover")
+    public String recover(@PathVariable Long id, RedirectAttributes ra) {
+        Asset asset = monitoringService.recoverNode(id);
+        ra.addFlashAttribute("success", "Узел " + asset.getInventoryCode() + " восстановлен (статус UP).");
         return "redirect:/cmdb";
     }
 }
