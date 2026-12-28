@@ -29,6 +29,15 @@
                 <section class="gd-panel">
                     <h2 class="panel-title">Описание</h2>
                     <p style="white-space:pre-wrap;margin:8px 0 0;" th:text="${ticket.description}">Текст</p>
+                    <div th:if="${attachments != null and !#lists.isEmpty(attachments)}" class="attachment-list" style="margin-top:14px;">
+                        <div th:each="att : ${attachments}" class="attachment-item">
+                            <a th:if="${att.image}" th:href="@{/attachments/{id}(id=${att.id})}" target="_blank">
+                                <img class="attachment-thumb" th:src="@{/attachments/{id}(id=${att.id})}" th:alt="${att.originalFilename}">
+                            </a>
+                            <a class="attachment-chip" th:href="@{/attachments/{id}(id=${att.id})}" target="_blank"
+                               th:text="${att.originalFilename} + ' (' + ${att.formattedSize} + ')'">file.png</a>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- Живой чат между автором заявки и специалистом (HTMX) -->
@@ -56,12 +65,18 @@
                         <form th:if="${canSendChat}"
                               th:action="@{/tickets/{id}/chat(id=${ticket.id})}"
                               method="post"
+                              enctype="multipart/form-data"
                               class="chat-form"
                               th:attr="hx-post=@{/tickets/{id}/chat(id=${ticket.id})}"
+                              hx-encoding="multipart/form-data"
                               hx-target="#chat-body"
                               hx-swap="innerHTML"
                               hx-on::after-request="this.reset()">
-                            <input class="gd-input" type="text" name="content" placeholder="Напишите сообщение..." autocomplete="off" required>
+                            <input class="gd-input" id="chat-input" type="text" name="content" placeholder="Напишите сообщение..." autocomplete="off">
+                            <label class="btn btn-ghost btn-sm" style="cursor:pointer;" title="Прикрепить скриншот или файл">
+                                <span>Файл</span>
+                                <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log" style="display:none;">
+                            </label>
                             <button type="submit" class="btn btn-primary">Отправить</button>
                         </form>
 

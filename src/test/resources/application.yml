@@ -9,7 +9,14 @@ spring:
       ddl-auto: create-drop
     open-in-view: false
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 vyze:
+  storage:
+    uploads-dir: ./target/test-uploads
   monitoring:
     enabled: false
     interval-ms: 60000

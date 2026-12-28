@@ -37,12 +37,16 @@ services:
       TELEGRAM_POLLING_ENABLED: ${TELEGRAM_POLLING_ENABLED:-false}
       VYZE_MONITORING_ENABLED: ${VYZE_MONITORING_ENABLED:-true}
       VYZE_MONITORING_INTERVAL_MS: ${VYZE_MONITORING_INTERVAL_MS:-30000}
+      VYZE_UPLOADS_DIR: /app/data/uploads
+    volumes:
+      - vyze_uploads:/app/data/uploads
     networks:
       - internal
       - website1_default
 
 volumes:
   vyze_pgdata:
+  vyze_uploads:
 
 networks:
   internal:

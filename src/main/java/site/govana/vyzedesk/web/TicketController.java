@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import site.govana.vyzedesk.domain.*;
@@ -11,6 +12,7 @@ import site.govana.vyzedesk.repository.AssetRepository;
 import site.govana.vyzedesk.repository.TicketEventRepository;
 import site.govana.vyzedesk.repository.TicketRepository;
 import site.govana.vyzedesk.repository.UserAccountRepository;
+import site.govana.vyzedesk.service.AttachmentService;
 import site.govana.vyzedesk.service.AutoDispatchService;
 import site.govana.vyzedesk.service.TicketChatService;
 import site.govana.vyzedesk.service.TicketWorkflowService;
@@ -29,6 +31,7 @@ public class TicketController {
     private final AutoDispatchService autoDispatchService;
     private final TicketWorkflowService workflowService;
     private final TicketChatService chatService;
+    private final AttachmentService attachmentService;
 
     public TicketController(TicketRepository ticketRepo,
                             TicketEventRepository eventRepo,
@@ -36,7 +39,8 @@ public class TicketController {
                             UserAccountRepository userRepo,
                             AutoDispatchService autoDispatchService,
                             TicketWorkflowService workflowService,
-                            TicketChatService chatService) {
+                            TicketChatService chatService,
+                            AttachmentService attachmentService) {
         this.ticketRepo = ticketRepo;
         this.eventRepo = eventRepo;
         this.assetRepo = assetRepo;
@@ -44,6 +48,7 @@ public class TicketController {
         this.autoDispatchService = autoDispatchService;
         this.workflowService = workflowService;
         this.chatService = chatService;
+        this.attachmentService = attachmentService;
     }
 
     @GetMapping
@@ -103,6 +108,7 @@ public class TicketController {
     public String create(@RequestParam String title,
                          @RequestParam String description,
                          @RequestParam TicketCategory category,
+                         @RequestParam(value = "file", required = false) MultipartFile file,
                          Principal principal,
                          RedirectAttributes ra) {
         UserAccount me = findUser(principal);
@@ -111,6 +117,13 @@ public class TicketController {
             return "redirect:/tickets/new";
         }
         Ticket ticket = autoDispatchService.createUserTicket(me, title.trim(), description.trim(), category, null);
+        if (file != null && !file.isEmpty()) {
+            try {
+                attachmentService.store(ticket, null, me, file);
+            } catch (RuntimeException ex) {
+                ra.addFlashAttribute("error", "Заявка создана, но файл не прикреплён: " + ex.getMessage());
+            }
+        }
         ra.addFlashAttribute("success", "Создана заявка " + ticket.getTicketNumber()
                 + " — специалист подключится к чату после принятия обращения.");
         return "redirect:/tickets/" + ticket.getId();
@@ -125,6 +138,8 @@ public class TicketController {
         model.addAttribute("events", eventRepo.findByTicketOrderByCreatedAtAsc(ticket));
         model.addAttribute("chatMessages", chatService.getMessages(id, me));
         model.addAttribute("canSendChat", chatService.canSendMessage(ticket, me));
+        model.addAttribute("attachments", attachmentService.getTicketOnlyAttachments(ticket));
+        model.addAttribute("chatAttachments", attachmentService.getChatAttachmentsMap(ticket));
         return "tickets/detail";
     }
 
@@ -134,12 +149,14 @@ public class TicketController {
         Ticket ticket = workflowService.getTicket(id);
         enforceTicketAccess(ticket, me);
         model.addAttribute("chatMessages", chatService.getMessages(id, me));
+        model.addAttribute("chatAttachments", attachmentService.getChatAttachmentsMap(ticket));
         return "fragments/chat :: chatBody";
     }
 
     @PostMapping("/{id}/chat")
     public String sendChatMessage(@PathVariable Long id,
-                                  @RequestParam String content,
+                                  @RequestParam(value = "content", required = false, defaultValue = "") String content,
+                                  @RequestParam(value = "file", required = false) MultipartFile file,
                                   @RequestHeader(value = "HX-Request", required = false) String hxRequest,
                                   Principal principal,
                                   RedirectAttributes ra,
@@ -148,7 +165,14 @@ public class TicketController {
         Ticket ticket = workflowService.getTicket(id);
         enforceTicketAccess(ticket, me);
         try {
-            chatService.sendMessage(id, me, content);
+            boolean hasFile = file != null && !file.isEmpty();
+            String effectiveText = (content == null || content.isBlank()) && hasFile
+                    ? "Вложение: " + file.getOriginalFilename()
+                    : content;
+            ChatMessage msg = chatService.sendMessage(id, me, effectiveText);
+            if (hasFile) {
+                attachmentService.store(ticket, msg, me, file);
+            }
         } catch (RuntimeException ex) {
             if (hxRequest == null) {
                 ra.addFlashAttribute("error", ex.getMessage());
@@ -158,6 +182,7 @@ public class TicketController {
         }
         if (hxRequest != null) {
             model.addAttribute("chatMessages", chatService.getMessages(id, me));
+            model.addAttribute("chatAttachments", attachmentService.getChatAttachmentsMap(ticket));
             return "fragments/chat :: chatBody";
         }
         return "redirect:/tickets/" + id;

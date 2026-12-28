@@ -2,13 +2,15 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="chatBody">
+    <div th:if="${chatError}" class="alert alert-error" style="margin-bottom:8px;" th:text="${chatError}"></div>
+
     <div th:if="${#lists.isEmpty(chatMessages)}" class="muted" style="padding:18px 8px;text-align:center;">
-        Сообщений пока нет. Напишите детали проблемы или уточняющий вопрос.
+        Сообщений пока нет. Напишите детали проблемы или приложите скриншот.
     </div>
 
     <div class="chat-msg"
          th:each="m : ${chatMessages}"
-         th:with="isMine=${currentUser != null and m.sender.id == currentUser.id}"
+         th:with="isMine=${currentUser != null and m.sender.id == currentUser.id}, msgFiles=${chatAttachments != null ? chatAttachments[m.id] : null}"
          th:classappend="${isMine} ? ' chat-msg--mine' : ' chat-msg--other'">
         <div class="chat-meta">
             <strong th:text="${m.sender.fullName}">Пользователь</strong>
@@ -16,6 +18,15 @@
             <span class="muted tabular" th:text="${#temporals.format(m.createdAt, 'dd.MM HH:mm')}">28.12 14:20</span>
         </div>
         <div class="chat-text" th:text="${m.content}">Текст сообщения</div>
+        <div th:if="${msgFiles != null and !#lists.isEmpty(msgFiles)}" class="attachment-list" style="margin-top:6px;">
+            <div th:each="att : ${msgFiles}" class="attachment-item">
+                <a th:if="${att.image}" th:href="@{/attachments/{id}(id=${att.id})}" target="_blank">
+                    <img class="attachment-thumb" th:src="@{/attachments/{id}(id=${att.id})}" th:alt="${att.originalFilename}">
+                </a>
+                <a class="attachment-chip" th:href="@{/attachments/{id}(id=${att.id})}" target="_blank"
+                   th:text="${att.originalFilename} + ' (' + ${att.formattedSize} + ')'">file.png</a>
+            </div>
+        </div>
     </div>
 </div>
 </body>

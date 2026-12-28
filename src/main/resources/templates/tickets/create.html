@@ -18,7 +18,7 @@
 
         <div class="detail-grid">
             <section class="gd-panel">
-                <form th:action="@{/tickets}" method="post" class="stack-md">
+                <form th:action="@{/tickets}" method="post" enctype="multipart/form-data" class="stack-md">
                     <div class="field">
                         <label for="title">Краткая тема проблемы</label>
                         <input class="gd-input" type="text" id="title" name="title"
@@ -47,6 +47,11 @@
                         <label for="description">Подробное описание</label>
                         <textarea class="gd-input" id="description" name="description" rows="5"
                                   placeholder="Опишите, что произошло, когда началось и какой текст ошибки видите." required></textarea>
+                    </div>
+
+                    <div class="field">
+                        <label for="file">Скриншот или файл (необязательно, до 5 МБ)</label>
+                        <input class="gd-input" type="file" id="file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log">
                     </div>
 
                     <div class="row">

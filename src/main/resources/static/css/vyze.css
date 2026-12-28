@@ -484,8 +484,33 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
     gap: 8px;
     margin-top: 10px;
     align-items: center;
+    flex-wrap: wrap;
 }
-.chat-form .gd-input { flex: 1; }
+.chat-form .gd-input { flex: 1; min-width: 180px; }
+
+/* Attachments */
+.attachment-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.attachment-item { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.attachment-thumb {
+    max-width: 240px;
+    max-height: 160px;
+    border-radius: 10px;
+    border: 1px solid var(--border-visible);
+    display: block;
+    object-fit: cover;
+}
+.attachment-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-visible);
+    background: var(--bg-surface);
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.attachment-chip:hover { background: var(--bg-active); color: var(--text-primary); }
 
 /* Asset cards grid */
 .asset-grid {

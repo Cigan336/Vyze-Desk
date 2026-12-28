@@ -5,11 +5,17 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   thymeleaf:
     cache: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: ${PORT:8080}
 
 vyze:
+  storage:
+    uploads-dir: ${VYZE_UPLOADS_DIR:./data/uploads}
   monitoring:
     enabled: ${VYZE_MONITORING_ENABLED:true}
     interval-ms: ${VYZE_MONITORING_INTERVAL_MS:30000}
