@@ -4,6 +4,10 @@
 
 Проект разработан как **чистый Java-монолит** на **Java 25 + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.
 
+**Живой стенд:** [https://servicedesk.govana.site](https://servicedesk.govana.site)
+
+![Vyze Desk — Аналитика SLA и KPI](docs/screenshots/main-page.png)
+
 ---
 
 ## Ключевые возможности
@@ -34,6 +38,20 @@
 | Развёртывание | Облако / дорогой Data Center | Apache + PHP + MySQL | Кластер, тяжёлые требования | Серверная инфраструктура | **1 Docker-стек (Java + PostgreSQL), локально — запуск за 10 с на H2** |
 
 **Обоснование выбора Vyze Desk:** система объединяет ключевые возможности enterprise-решений (CMDB, авто-диспетчеризация, SLA, эскалация, проактивный мониторинг, Telegram и KPI-аналитика) в одном лёгком, прозрачном и легко поддерживаемом Java-приложении без лишних лицензий и микросервисного оверинжиниринга.
+
+---
+
+## Безопасность и автотесты
+
+Проект покрыт **44 автотестами** (`.\mvnw.cmd test`): функциональные тесты авто-диспетчеризации, эскалации, проактивного мониторинга, Telegram-бота, Базы знаний, ролевой изоляции, регрессионные тесты UI/сценариев и отдельный набор тестов безопасности (`SecurityHardeningTest`).
+
+Реализованные меры защиты:
+- **Защита от SSRF** в CMDB-мониторинге: запрещены внутренние/локальные адреса, `localhost`, link-local (`169.254.0.0/16`), RFC1918, CGNAT, IPv6 ULA и редиректы.
+- **Контроль доступа и изоляция:** Spring Security (BCrypt, 4 роли), строгая проверка владельца заявок/вложений (`IDOR → 403`), закрытие `/settings?tab=team` от `EMPLOYEE`, ограничение `/h2-console/**` (`MANAGER` в `dev`, `denyAll()` вне `dev`).
+- **Защита данных и форм:** `CSRF` на всех POST-формах, `binding = false` на `@ModelAttribute("currentUser")` (защита от Mass Assignment), экранированный вывод Thymeleaf (`XSS`), валидация длин/лимитов, `404`/`400` вместо `500` и кастомная страница ошибок.
+- **Безопасные файлы и экспорт:** проверка пары расширение↔MIME, сигнатур (блокировка PE/ELF/ZIP/JAR/`#!`/HTML/SVG в изображениях/PDF), квота 10 файлов на заявку, `UUID`-имена (`Path Traversal`), `X-Content-Type-Options: nosniff`, нейтрализация **CSV Formula Injection**.
+- **Заголовки и cookie:** `CSP`, `Referrer-Policy`, `Permissions-Policy`, `frameOptions`, а в `prod` — `forward-headers-strategy: framework` и `HttpOnly`/`Secure`/`SameSite=Lax` для cookie сессии.
+- **Telegram polling:** разбор JSON через Jackson 3 и проверка `chat_id`/роли `isStaff()` перед выполнением команд.
 
 ---
 
