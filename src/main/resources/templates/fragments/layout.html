@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-skin="corbel" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,19 +8,17 @@
     <script>
         (function () {
             try {
-                var skin = localStorage.getItem('vyze-skin') || 'corbel';
-                var palette = localStorage.getItem('vyze-palette') || 'pastel';
-                var tKey = skin === 'graphite' ? 'vyze-theme-graphite' : 'vyze-theme-corbel';
-                var theme = localStorage.getItem(tKey) || (skin === 'graphite' ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-skin', skin);
+                var palette = localStorage.getItem('vyze-palette-v2') || 'mono';
+                var theme = localStorage.getItem('vyze-theme-v2') || 'dark';
+                document.documentElement.setAttribute('data-skin', 'corbel');
                 document.documentElement.setAttribute('data-palette', palette);
                 document.documentElement.setAttribute('data-theme', theme);
                 var meta = document.querySelector('meta[name="color-scheme"]');
                 if (meta) meta.setAttribute('content', theme);
             } catch (e) {
                 document.documentElement.setAttribute('data-skin', 'corbel');
-                document.documentElement.setAttribute('data-palette', 'pastel');
-                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.setAttribute('data-palette', 'mono');
+                document.documentElement.setAttribute('data-theme', 'dark');
             }
         })();
     </script>
@@ -35,10 +33,10 @@
 <body>
 
 <header class="topbar" th:fragment="header(activeTab)">
-    <!-- Corbel drifting mesh background -->
+    <!-- Soft drifting mesh background -->
     <div class="cb-mesh cb-only" aria-hidden="true"><i></i><i></i><i></i></div>
 
-    <!-- Corbel floating dock (left vertical on desktop, bottom bar on mobile) -->
+    <!-- Clean 5-button floating dock matching Corbel reference -->
     <div class="cb-dock-wrap cb-only">
         <nav class="cb-dock" aria-label="Рабочая область и инструменты">
             <a th:href="@{/workspace}" class="cb-dock-btn"
@@ -68,7 +66,7 @@
                 <span class="cb-tipr">Help center</span>
             </a>
 
-            <!-- Mobile quick links -->
+            <!-- Mobile quick link to tickets -->
             <a th:href="@{/tickets}" class="cb-dock-btn cb-dock-mobile-only"
                th:attr="aria-current=${activeTab == 'tickets'} ? 'page' : null"
                aria-label="Заявки">
@@ -104,16 +102,6 @@
                 </svg>
                 <span class="cb-tipr">Тема</span>
             </button>
-
-            <!-- Quick palette & style popover -->
-            <button type="button" class="cb-dock-btn" popovertarget="cb-style-popover" aria-label="Палитра и стиль">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
-                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
-                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
-                </svg>
-                <span class="cb-tipr">Палитра / Graphite</span>
-            </button>
         </nav>
     </div>
 
@@ -144,49 +132,33 @@
         </div>
     </div>
 
-    <!-- Popover for palette, theme, and skin -->
-    <div id="cb-style-popover" popover="auto" class="cb-only cb-popover-panel" aria-label="Оформление интерфейса">
-        <div class="cb-pop-head">
-            <span class="cb-pop-title">Оформление Vyze Desk</span>
-            <button type="button" class="cb-pop-close" onclick="closePopoverById('cb-style-popover')" aria-label="Закрыть">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-                    <path d="M18 6 6 18M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
-
-        <div class="cb-pop-section">
-            <span class="cb-pop-label">Стиль интерфейса</span>
-            <div class="cb-seg" role="group" aria-label="Стиль">
-                <button type="button" class="cb-seg-btn" data-set-skin="corbel" aria-pressed="true" onclick="setSkin('corbel', this)">Corbel</button>
-                <button type="button" class="cb-seg-btn" data-set-skin="graphite" aria-pressed="false" onclick="setSkin('graphite', this)">Graphite</button>
+    <!-- User Account & Quick Palette Popover -->
+    <div id="cb-user-popover" popover="auto" class="cb-only cb-popover-panel cb-user-popover" th:if="${currentUser != null}" aria-label="Профиль пользователя">
+        <div class="cb-user-pop-head">
+            <span class="cb-av cb-av-lg" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
+            <div style="min-width:0;">
+                <div style="font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" th:text="${currentUser.fullName}">Пользователь</div>
+                <div class="muted" style="font-size:12px;" th:text="${currentUser.role.displayName}">Роль</div>
+                <div class="muted" style="font-size:11.5px;word-break:break-all;" th:text="${currentUser.effectiveEmail}">email</div>
             </div>
         </div>
 
-        <div class="cb-pop-section">
-            <span class="cb-pop-label">Тема</span>
-            <div class="cb-seg" role="group" aria-label="Тема">
-                <button type="button" class="cb-seg-btn" data-set-theme="light" aria-pressed="true" onclick="setTheme('light', this)">Светлая</button>
-                <button type="button" class="cb-seg-btn" data-set-theme="dark" aria-pressed="false" onclick="setTheme('dark', this)">Тёмная</button>
-            </div>
-        </div>
-
-        <div class="cb-pop-section">
-            <span class="cb-pop-label">Палитра Corbel</span>
+        <div class="cb-pop-section" style="margin-top:0;padding-top:10px;border-top:0;">
+            <span class="cb-pop-label">Палитра</span>
             <div class="cb-pal-grid" role="group" aria-label="Палитра">
-                <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="true" onclick="setPalette('pastel')">
-                    <span class="cb-swatch-grid" aria-hidden="true">
-                        <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
-                        <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
-                    </span>
-                    <span>Pastel</span>
-                </button>
-                <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="false" onclick="setPalette('mono')">
+                <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="true" onclick="setPalette('mono')">
                     <span class="cb-swatch-grid" aria-hidden="true">
                         <i style="background:#121212"></i><i style="background:#ffffff"></i>
                         <i style="background:#e2e2de"></i><i style="background:#a6a6a1"></i>
                     </span>
                     <span>Mono</span>
+                </button>
+                <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="false" onclick="setPalette('pastel')">
+                    <span class="cb-swatch-grid" aria-hidden="true">
+                        <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
+                        <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
+                    </span>
+                    <span>Pastel</span>
                 </button>
                 <button type="button" class="cb-pal-opt" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
                     <span class="cb-swatch-grid" aria-hidden="true">
@@ -204,24 +176,10 @@
                 </button>
             </div>
         </div>
-    </div>
 
-    <!-- User Account Popover (Corbel) -->
-    <div id="cb-user-popover" popover="auto" class="cb-only cb-popover-panel cb-user-popover" th:if="${currentUser != null}" aria-label="Профиль пользователя">
-        <div class="cb-user-pop-head">
-            <span class="cb-av cb-av-lg" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
-            <div style="min-width:0;">
-                <div style="font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" th:text="${currentUser.fullName}">Пользователь</div>
-                <div class="muted" style="font-size:12px;" th:text="${currentUser.role.displayName}">Роль</div>
-                <div class="muted" style="font-size:11.5px;word-break:break-all;" th:text="${currentUser.effectiveEmail}">email</div>
-            </div>
-        </div>
-        <div class="cb-user-pop-links">
-            <a th:href="@{/settings}" class="cb-menu-item">Настройки профиля и темы</a>
+        <div class="cb-user-pop-links" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--cb-line);">
+            <a th:href="@{/settings}" class="cb-menu-item">Настройки профиля</a>
             <a th:href="@{/workspace}" class="cb-menu-item">Рабочая доска (Workspace)</a>
-            <button type="button" class="cb-menu-item" onclick="closePopoverById('cb-user-popover'); toggleSkin(null, this);">
-                Переключить на <span class="cb-skin-toggle-label">Graphite</span>
-            </button>
             <form th:action="@{/logout}" method="post" style="margin:0;">
                 <button type="submit" class="cb-menu-item cb-menu-danger">Выйти из системы</button>
             </form>
@@ -231,10 +189,9 @@
     <div class="topbar-inner">
         <a th:href="@{/tickets}" class="brand">
             <span class="brand-mark" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" class="cb-only" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4H4.5z" fill="currentColor"/>
                 </svg>
-                <span class="gr-only">V</span>
             </span>
             <div>
                 <div class="brand-name">Vyze Desk</div>
@@ -264,17 +221,17 @@
         </nav>
 
         <div class="topbar-right">
-            <!-- Live node status pill (visible to everyone: employees, engineers, manager) -->
+            <!-- Live node status pill (visible to everyone) -->
             <div class="cb-live-pill cb-only"
                  th:if="${currentUser != null}"
                  th:classappend="${activeOutages != null and !#lists.isEmpty(activeOutages)} ? ' is-alert' : ''"
-                 title="Статус инфраструктуры и участников в системе">
+                 title="Статус инфраструктуры">
                 <span class="cb-ping" aria-hidden="true"></span>
                 <span class="tabular" th:text="${monitoredUpCount} + '/' + ${monitoredTotalCount}">5/5</span>
                 <span class="cb-live-text">узлов онлайн</span>
             </div>
 
-            <!-- Team avatar stack (Corbel top-right) -->
+            <!-- Team avatar stack -->
             <div class="cb-team-stack cb-only" th:if="${teamUsers != null and !#lists.isEmpty(teamUsers)}"
                  th:attr="aria-label='Команда в системе: ' + ${#lists.size(teamUsers)} + ' чел.'"
                  th:title="'В системе ' + ${#lists.size(teamUsers)} + ' чел.'">
@@ -289,28 +246,13 @@
                       th:text="'+' + (${#lists.size(teamUsers)} - 3)">+3</span>
             </div>
 
-            <!-- Current user avatar trigger (Corbel) -->
+            <!-- Current user avatar trigger -->
             <button type="button" class="cb-avatar-btn cb-only" popovertarget="cb-user-popover"
                     th:if="${currentUser != null}"
                     th:title="${currentUser.fullName} + ' (' + ${currentUser.role.displayName} + ')'"
                     aria-label="Меню пользователя">
                 <span class="cb-av cb-av-md" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
             </button>
-
-            <!-- Graphite-only controls -->
-            <button type="button" class="btn btn-ghost btn-sm gr-only gr-skin-btn" onclick="toggleSkin('corbel', this)">
-                Стиль Corbel
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm gr-only" onclick="toggleTheme(this)" aria-label="Переключить тему">
-                <span class="theme-label">Светлая</span>
-            </button>
-            <div class="user-pill gr-only" th:if="${currentUser != null}">
-                <span th:text="${currentUser.fullName}">Пользователь</span>
-                <span class="user-role" th:text="${currentUser.role.displayName}">Роль</span>
-            </div>
-            <form th:action="@{/logout}" method="post" class="gr-only" style="margin:0;">
-                <button type="submit" class="btn btn-ghost btn-sm">Выход</button>
-            </form>
         </div>
     </div>
 

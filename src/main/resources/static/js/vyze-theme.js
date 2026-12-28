@@ -1,15 +1,14 @@
-/* Vyze Desk — Corbel / Graphite UI state manager, View Transitions, Popovers,
+/* Vyze Desk — Corbel UI state manager, View Transitions, Popovers,
  * Native <dialog> Ticket Side Sheet (HTMX), Notifications, Heatmap & SVG Donut.
+ * Default: Mono palette + Dark theme.
  */
 (function () {
-    const STORAGE_SKIN = 'vyze-skin';
-    const STORAGE_PALETTE = 'vyze-palette';
-    const STORAGE_THEME_LEGACY = 'vyze-theme';
-    const STORAGE_THEME_CORBEL = 'vyze-theme-corbel';
-    const STORAGE_THEME_GRAPHITE = 'vyze-theme-graphite';
+    const STORAGE_PALETTE = 'vyze-palette-v2';
+    const STORAGE_THEME = 'vyze-theme-v2';
     const STORAGE_NOTIF_SEEN = 'vyze-notif-seen-id';
-    const VALID_SKINS = ['corbel', 'graphite'];
-    const VALID_PALETTES = ['pastel', 'mono', 'ocean', 'sage'];
+    const DEFAULT_PALETTE = 'mono';
+    const DEFAULT_THEME = 'dark';
+    const VALID_PALETTES = ['mono', 'pastel', 'ocean', 'sage'];
     const VALID_THEMES = ['light', 'dark'];
 
     function readStore(key, fallback) {
@@ -27,32 +26,17 @@
         } catch (e) { /* ignore privacy mode errors */ }
     }
 
-    function getSkin() {
-        const s = document.documentElement.getAttribute('data-skin') || readStore(STORAGE_SKIN, 'corbel');
-        return VALID_SKINS.includes(s) ? s : 'corbel';
-    }
-
     function getPalette() {
-        const p = document.documentElement.getAttribute('data-palette') || readStore(STORAGE_PALETTE, 'pastel');
-        return VALID_PALETTES.includes(p) ? p : 'pastel';
-    }
-
-    function defaultThemeForSkin(skin) {
-        return skin === 'graphite' ? 'dark' : 'light';
-    }
-
-    function themeKeyForSkin(skin) {
-        return skin === 'graphite' ? STORAGE_THEME_GRAPHITE : STORAGE_THEME_CORBEL;
+        const p = document.documentElement.getAttribute('data-palette') || readStore(STORAGE_PALETTE, DEFAULT_PALETTE);
+        return VALID_PALETTES.includes(p) ? p : DEFAULT_PALETTE;
     }
 
     function getTheme() {
-        const t = document.documentElement.getAttribute('data-theme');
-        if (VALID_THEMES.includes(t)) return t;
-        const skin = getSkin();
-        return readStore(themeKeyForSkin(skin), defaultThemeForSkin(skin));
+        const t = document.documentElement.getAttribute('data-theme') || readStore(STORAGE_THEME, DEFAULT_THEME);
+        return VALID_THEMES.includes(t) ? t : DEFAULT_THEME;
     }
 
-    function syncControls(skin, theme, palette) {
+    function syncControls(theme, palette) {
         document.querySelectorAll('.theme-label').forEach((el) => {
             el.textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
         });
@@ -62,21 +46,14 @@
         document.querySelectorAll('[data-set-theme]').forEach((btn) => {
             btn.setAttribute('aria-pressed', String(btn.getAttribute('data-set-theme') === theme));
         });
-        document.querySelectorAll('[data-set-skin]').forEach((btn) => {
-            btn.setAttribute('aria-pressed', String(btn.getAttribute('data-set-skin') === skin));
-        });
-        document.querySelectorAll('.cb-skin-toggle-label').forEach((el) => {
-            el.textContent = skin === 'corbel' ? 'Graphite' : 'Corbel';
-        });
     }
 
     function applyVisualState(next, persist) {
-        const skin = VALID_SKINS.includes(next.skin) ? next.skin : getSkin();
         const palette = VALID_PALETTES.includes(next.palette) ? next.palette : getPalette();
         const theme = VALID_THEMES.includes(next.theme) ? next.theme : getTheme();
 
         const root = document.documentElement;
-        root.setAttribute('data-skin', skin);
+        root.setAttribute('data-skin', 'corbel');
         root.setAttribute('data-palette', palette);
         root.setAttribute('data-theme', theme);
 
@@ -84,15 +61,13 @@
         if (meta) meta.setAttribute('content', theme);
 
         if (persist) {
-            writeStore(STORAGE_SKIN, skin);
             writeStore(STORAGE_PALETTE, palette);
-            writeStore(themeKeyForSkin(skin), theme);
-            writeStore(STORAGE_THEME_LEGACY, theme);
+            writeStore(STORAGE_THEME, theme);
         }
 
-        syncControls(skin, theme, palette);
+        syncControls(theme, palette);
         window.dispatchEvent(new CustomEvent('vyze-theme-changed', {
-            detail: { skin: skin, theme: theme, palette: palette }
+            detail: { skin: 'corbel', theme: theme, palette: palette }
         }));
     }
 
@@ -134,19 +109,6 @@
     window.setPalette = function (palette) {
         if (!VALID_PALETTES.includes(palette)) return;
         applyVisualState({ palette: palette }, true);
-    };
-
-    window.setSkin = function (nextSkin, triggerEl) {
-        if (!VALID_SKINS.includes(nextSkin) || nextSkin === getSkin()) return;
-        const savedTheme = readStore(themeKeyForSkin(nextSkin), defaultThemeForSkin(nextSkin));
-        runWithCircularTransition(triggerEl, () => applyVisualState({ skin: nextSkin, theme: savedTheme }, true));
-    };
-
-    window.toggleSkin = function (explicitSkin, triggerEl) {
-        const next = explicitSkin && VALID_SKINS.includes(explicitSkin)
-            ? explicitSkin
-            : (getSkin() === 'corbel' ? 'graphite' : 'corbel');
-        window.setSkin(next, triggerEl);
     };
 
     /* Top-layer exit animation detection */
@@ -349,9 +311,8 @@
             });
         }
 
-        // Intercept ticket row/card clicks in Corbel mode (keep normal navigation on Ctrl/Cmd/Graphite)
+        // Intercept ticket row/card clicks (keep normal navigation on Ctrl/Cmd-click)
         document.addEventListener('click', (e) => {
-            if (getSkin() !== 'corbel') return;
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
 
             const trigger = e.target.closest('[data-open-ticket]');
@@ -542,16 +503,15 @@
 
     /* Cross-tab sync */
     window.addEventListener('storage', (e) => {
-        if ([STORAGE_SKIN, STORAGE_PALETTE, STORAGE_THEME_CORBEL, STORAGE_THEME_GRAPHITE].includes(e.key)) {
-            const skin = readStore(STORAGE_SKIN, 'corbel');
-            const palette = readStore(STORAGE_PALETTE, 'pastel');
-            const theme = readStore(themeKeyForSkin(skin), defaultThemeForSkin(skin));
-            applyVisualState({ skin: skin, palette: palette, theme: theme }, false);
+        if (e.key === STORAGE_PALETTE || e.key === STORAGE_THEME) {
+            const palette = readStore(STORAGE_PALETTE, DEFAULT_PALETTE);
+            const theme = readStore(STORAGE_THEME, DEFAULT_THEME);
+            applyVisualState({ palette: palette, theme: theme }, false);
         }
     });
 
     function init() {
-        syncControls(getSkin(), getTheme(), getPalette());
+        syncControls(getTheme(), getPalette());
         initPopoverFallback();
         initNotifications();
         initNotifPrefs();

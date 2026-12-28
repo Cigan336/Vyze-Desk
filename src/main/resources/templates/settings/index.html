@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-skin="corbel" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Настройки')}"></head>
 <body>
 <div class="app-shell">
@@ -75,45 +75,34 @@
 
                 <div class="cb-setting-row">
                     <div>
-                        <b>Стиль интерфейса</b>
-                        <div class="muted" style="font-size:12.5px;">Новый Corbel или классический строгий Graphite v1.</div>
-                    </div>
-                    <div class="cb-seg" role="group" aria-label="Стиль" style="min-width:210px;">
-                        <button type="button" class="cb-seg-btn" data-set-skin="corbel" aria-pressed="true" onclick="setSkin('corbel', this)">Corbel</button>
-                        <button type="button" class="cb-seg-btn" data-set-skin="graphite" aria-pressed="false" onclick="setSkin('graphite', this)">Graphite</button>
-                    </div>
-                </div>
-
-                <div class="cb-setting-row">
-                    <div>
                         <b>Тема</b>
                         <div class="muted" style="font-size:12.5px;">Тёмная тема комфортнее вечером и в серверной.</div>
                     </div>
                     <div class="cb-seg" role="group" aria-label="Тема" style="min-width:210px;">
-                        <button type="button" class="cb-seg-btn" data-set-theme="light" aria-pressed="true" onclick="setTheme('light', this)">Светлая</button>
-                        <button type="button" class="cb-seg-btn" data-set-theme="dark" aria-pressed="false" onclick="setTheme('dark', this)">Тёмная</button>
+                        <button type="button" class="cb-seg-btn" data-set-theme="light" aria-pressed="false" onclick="setTheme('light', this)">Светлая</button>
+                        <button type="button" class="cb-seg-btn" data-set-theme="dark" aria-pressed="true" onclick="setTheme('dark', this)">Тёмная</button>
                     </div>
                 </div>
 
                 <div class="cb-setting-row" style="border-bottom:0;padding-bottom:0;flex-wrap:wrap;">
                     <div>
                         <b>Цвет (Color palette)</b>
-                        <div class="muted" style="font-size:12.5px;">4 готовых палитры Corbel — статусы SLA сохраняют смысл в каждой.</div>
+                        <div class="muted" style="font-size:12.5px;">Серенькая Mono по умолчанию — статусы SLA сохраняют смысл в каждой палитре.</div>
                     </div>
                     <div class="cb-pal-grid cb-pal-grid-wide" role="group" aria-label="Палитра">
-                        <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="true" onclick="setPalette('pastel')">
-                            <span class="cb-swatch-grid" aria-hidden="true">
-                                <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
-                                <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
-                            </span>
-                            <span>Pastel</span>
-                        </button>
-                        <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="false" onclick="setPalette('mono')">
+                        <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="true" onclick="setPalette('mono')">
                             <span class="cb-swatch-grid" aria-hidden="true">
                                 <i style="background:#121212"></i><i style="background:#ffffff"></i>
                                 <i style="background:#e2e2de"></i><i style="background:#a6a6a1"></i>
                             </span>
                             <span>Mono</span>
+                        </button>
+                        <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="false" onclick="setPalette('pastel')">
+                            <span class="cb-swatch-grid" aria-hidden="true">
+                                <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
+                                <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
+                            </span>
+                            <span>Pastel</span>
                         </button>
                         <button type="button" class="cb-pal-opt" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
                             <span class="cb-swatch-grid" aria-hidden="true">
