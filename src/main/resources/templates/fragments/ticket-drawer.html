@@ -141,8 +141,7 @@
                       th:attr="hx-post=@{/tickets/{id}/chat(id=${ticket.id})}"
                       hx-encoding="multipart/form-data"
                       hx-target="#drawer-chat-body"
-                      hx-swap="innerHTML"
-                      hx-on::after-request="this.reset()">
+                      hx-swap="innerHTML">
                     <input class="gd-input" id="drawer-chat-input" type="text" name="content" placeholder="Напишите сообщение..." autocomplete="off">
                     <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
                 </form>

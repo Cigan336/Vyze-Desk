@@ -238,6 +238,18 @@
         if (e.key === KEY_PAL || e.key === KEY_THEME) apply({ palette: read(KEY_PAL, 'mono'), theme: read(KEY_THEME, 'dark') }, false);
     });
 
+    // Clear chat input after HTMX send without relying on hx-on::after-request (blocked by strict CSP without unsafe-eval)
+    document.addEventListener('htmx:afterRequest', (e) => {
+        const form = e.detail?.elt?.closest?.('form.chat-form');
+        if (!form || !e.detail?.successful) return;
+        form.reset();
+        const text = form.querySelector('input[name="content"]');
+        if (text) text.value = '';
+        const targetSel = form.getAttribute('hx-target');
+        const box = targetSel ? document.querySelector(targetSel) : null;
+        if (box) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    });
+
     const init = () => {
         sync(getTheme(), getPal());
         initPopoverFallback();
