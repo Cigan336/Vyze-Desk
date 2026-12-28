@@ -55,6 +55,16 @@
             </form>
         </div>
     </div>
+    <div class="major-banner" role="alert" th:if="${activeOutages != null and !#lists.isEmpty(activeOutages)}">
+        <div class="major-banner-inner">
+            <span class="badge badge-bad">Массовый сбой</span>
+            <span>
+                Известная проблема инфраструктуры:
+                <strong th:each="o, stat : ${activeOutages}" th:text="${o.name} + ' (' + ${o.inventoryCode} + ')' + (${stat.last} ? '' : ', ')">Сервер</strong>.
+                Инженеры L3 уже работают над восстановлением — создавать повторную заявку не требуется.
+            </span>
+        </div>
+    </div>
 </header>
 
 <div th:fragment="themeScript">

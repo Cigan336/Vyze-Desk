@@ -512,6 +512,23 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 }
 .attachment-chip:hover { background: var(--bg-active); color: var(--text-primary); }
 
+/* Major incident banner */
+.major-banner {
+    background: var(--bad-bg);
+    border-top: 1px solid var(--bad-border);
+    color: var(--bad-ink);
+}
+.major-banner-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 9px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+}
+
 /* Asset cards grid */
 .asset-grid {
     display: grid;
