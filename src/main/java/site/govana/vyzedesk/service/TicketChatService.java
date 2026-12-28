@@ -73,6 +73,10 @@ public class TicketChatService {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("Сообщение не может быть пустым.");
         }
+        String trimmed = content.trim();
+        if (trimmed.length() > 2000) {
+            throw new IllegalArgumentException("Сообщение не должно превышать 2000 символов.");
+        }
         Ticket ticket = findTicket(ticketId);
         if (ticket.getStatus() == TicketStatus.NEW) {
             throw new IllegalStateException("Чат откроется, как только специалист примет заявку в работу.");
@@ -83,7 +87,7 @@ public class TicketChatService {
         if (!canSendMessage(ticket, sender)) {
             throw new AccessDeniedException("Отправлять сообщения могут только автор заявки и назначенный специалист.");
         }
-        ChatMessage saved = chatRepo.save(new ChatMessage(ticket, sender, content.trim(), LocalDateTime.now()));
+        ChatMessage saved = chatRepo.save(new ChatMessage(ticket, sender, trimmed, LocalDateTime.now()));
         if (ticket.getStatus() == TicketStatus.WAITING_USER
                 && ticket.getRequester() != null
                 && sender != null

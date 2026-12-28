@@ -1,6 +1,7 @@
 package site.govana.vyzedesk.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import site.govana.vyzedesk.domain.Asset;
 import site.govana.vyzedesk.domain.Ticket;
 import site.govana.vyzedesk.domain.TicketStatus;
@@ -17,4 +18,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByRequesterOrderByCreatedAtDesc(UserAccount requester);
     List<Ticket> findByAssigneeOrderByCreatedAtDesc(UserAccount assignee);
     List<Ticket> findByAssetOrderByCreatedAtDesc(Asset asset);
+
+    @Query("select t.ticketNumber from Ticket t")
+    List<String> findAllTicketNumbers();
 }

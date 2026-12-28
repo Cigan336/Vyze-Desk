@@ -20,7 +20,8 @@
         <!-- Capsule section tabs -->
         <div class="cb-tab-scroller" style="margin-bottom:18px;">
             <a th:href="@{/settings(tab='profile')}" class="cb-status-tab" th:classappend="${activeSettingsTab == 'profile'} ? ' is-active' : ''">Профиль и стиль</a>
-            <a th:href="@{/settings(tab='team')}" class="cb-status-tab" th:classappend="${activeSettingsTab == 'team'} ? ' is-active' : ''">
+            <a th:if="${currentUser != null and currentUser.role.staff}"
+               th:href="@{/settings(tab='team')}" class="cb-status-tab" th:classappend="${activeSettingsTab == 'team'} ? ' is-active' : ''">
                 Команда <span class="cb-tab-badge tabular" th:text="${#lists.size(allUsers)}">6</span>
             </a>
             <a th:href="@{/settings(tab='notifications')}" class="cb-status-tab" th:classappend="${activeSettingsTab == 'notifications'} ? ' is-active' : ''">Уведомления</a>

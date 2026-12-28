@@ -6,6 +6,7 @@ import site.govana.vyzedesk.domain.*;
 import site.govana.vyzedesk.repository.KnowledgeArticleRepository;
 import site.govana.vyzedesk.repository.TicketEventRepository;
 import site.govana.vyzedesk.repository.TicketRepository;
+import site.govana.vyzedesk.web.ResourceNotFoundException;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -64,7 +65,7 @@ public class KnowledgeBaseService {
     @Transactional(readOnly = true)
     public KnowledgeArticle getById(Long id) {
         return articleRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Статья с ID " + id + " не найдена."));
+                .orElseThrow(() -> new ResourceNotFoundException("Статья с ID " + id + " не найдена."));
     }
 
     @Transactional

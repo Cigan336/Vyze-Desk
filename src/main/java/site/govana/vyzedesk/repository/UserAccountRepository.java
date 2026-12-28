@@ -10,6 +10,7 @@ import java.util.Optional;
 
 public interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
     Optional<UserAccount> findByUsername(String username);
+    Optional<UserAccount> findByTelegramChatId(String telegramChatId);
     List<UserAccount> findByRole(Role role);
     List<UserAccount> findByRoleAndSpecialization(Role role, Specialization specialization);
 }

@@ -52,7 +52,7 @@ public class CmdbController {
     @GetMapping("/{id}")
     public String detail(@PathVariable Long id, Model model) {
         Asset asset = assetRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Актив с ID " + id + " не найден."));
+                .orElseThrow(() -> new ResourceNotFoundException("Актив с ID " + id + " не найден."));
         List<Ticket> assetTickets = ticketRepo.findByAssetOrderByCreatedAtDesc(asset);
         int totalMinutes = assetTickets.stream().mapToInt(Ticket::getTimeSpentMinutes).sum();
         model.addAttribute("asset", asset);
@@ -76,8 +76,20 @@ public class CmdbController {
                          @RequestParam(required = false) String monitorUrl,
                          RedirectAttributes ra) {
         String code = inventoryCode != null ? inventoryCode.trim().toUpperCase() : "";
-        if (code.isBlank() || name == null || name.isBlank() || ipAddress == null || ipAddress.isBlank()) {
+        String cleanName = name != null ? name.trim() : "";
+        String cleanIp = ipAddress != null ? ipAddress.trim() : "";
+        String cleanMonitorUrl = (monitorUrl != null && !monitorUrl.isBlank()) ? monitorUrl.trim() : null;
+        if (code.isBlank() || cleanName.isBlank() || cleanIp.isBlank()) {
             ra.addFlashAttribute("error", "Укажите инвентарный номер, название и IP-адрес.");
+            return "redirect:/cmdb";
+        }
+        if (code.length() > 48 || cleanName.length() > 128 || cleanIp.length() > 64
+                || (cleanMonitorUrl != null && cleanMonitorUrl.length() > 256)) {
+            ra.addFlashAttribute("error", "Превышена допустимая длина полей актива.");
+            return "redirect:/cmdb";
+        }
+        if (cleanMonitorUrl != null && !monitoringService.isSafeMonitorUrl(cleanMonitorUrl)) {
+            ra.addFlashAttribute("error", "Недопустимый URL мониторинга: локальные и внутренние адреса запрещены.");
             return "redirect:/cmdb";
         }
         if (assetRepo.findByInventoryCode(code).isPresent()) {
@@ -85,8 +97,8 @@ public class CmdbController {
             return "redirect:/cmdb";
         }
         UserAccount owner = ownerId != null ? userRepo.findById(ownerId).orElse(null) : null;
-        assetRepo.save(new Asset(code, name.trim(), assetType, ipAddress.trim(), cpu, ramGb, osName,
-                location, owner, AssetStatus.UP, monitoringEnabled, monitorUrl));
+        assetRepo.save(new Asset(code, cleanName, assetType, cleanIp, cpu, ramGb, osName,
+                location, owner, AssetStatus.UP, monitoringEnabled, cleanMonitorUrl));
         ra.addFlashAttribute("success", "Актив " + code + " добавлен в CMDB.");
         return "redirect:/cmdb";
     }

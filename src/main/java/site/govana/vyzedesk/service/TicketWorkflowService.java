@@ -6,12 +6,15 @@ import site.govana.vyzedesk.domain.*;
 import site.govana.vyzedesk.repository.ChatMessageRepository;
 import site.govana.vyzedesk.repository.TicketEventRepository;
 import site.govana.vyzedesk.repository.TicketRepository;
+import site.govana.vyzedesk.web.ResourceNotFoundException;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Service
 public class TicketWorkflowService {
+
+    private static final int MAX_MINUTES_PER_ACTION = 10080; // 7 суток
 
     private final TicketRepository ticketRepo;
     private final TicketEventRepository eventRepo;
@@ -53,11 +56,18 @@ public class TicketWorkflowService {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Текст комментария не может быть пустым.");
         }
+        String trimmed = text.trim();
+        if (trimmed.length() > 1000) {
+            throw new IllegalArgumentException("Комментарий не должен превышать 1000 символов.");
+        }
+        int mins = validateMinutes(minutesSpent);
         Ticket ticket = getTicket(ticketId);
-        int mins = (minutesSpent != null && minutesSpent > 0) ? minutesSpent : 0;
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new IllegalStateException("Нельзя комментировать закрытую заявку.");
+        }
         ticket.addTimeSpentMinutes(mins);
         ticket = ticketRepo.save(ticket);
-        String msg = mins > 0 ? text.trim() + " (+" + mins + " мин)" : text.trim();
+        String msg = mins > 0 ? trimmed + " (+" + mins + " мин)" : trimmed;
         eventRepo.save(new TicketEvent(ticket, actor, TicketEventType.COMMENT, msg, LocalDateTime.now()));
         return ticket;
     }
@@ -94,11 +104,11 @@ public class TicketWorkflowService {
 
     @Transactional
     public Ticket resolveTicket(Long ticketId, UserAccount actor, String resolutionNote, Integer minutesSpent) {
+        int mins = validateMinutes(minutesSpent);
         Ticket ticket = getTicket(ticketId);
-        if (ticket.getStatus() == TicketStatus.CLOSED) {
-            throw new IllegalStateException("Заявка уже закрыта.");
+        if (ticket.getStatus() == TicketStatus.RESOLVED || ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new IllegalStateException("Заявка уже решена или закрыта.");
         }
-        int mins = (minutesSpent != null && minutesSpent > 0) ? minutesSpent : 0;
         ticket.addTimeSpentMinutes(mins);
         ticket.setStatus(TicketStatus.RESOLVED);
         ticket.setResolvedAt(LocalDateTime.now());
@@ -180,6 +190,16 @@ public class TicketWorkflowService {
 
     public Ticket getTicket(Long ticketId) {
         return ticketRepo.findById(ticketId)
-                .orElseThrow(() -> new IllegalArgumentException("Заявка с ID " + ticketId + " не найдена."));
+                .orElseThrow(() -> new ResourceNotFoundException("Заявка с ID " + ticketId + " не найдена."));
+    }
+
+    private int validateMinutes(Integer minutesSpent) {
+        if (minutesSpent == null) {
+            return 0;
+        }
+        if (minutesSpent < 0 || minutesSpent > MAX_MINUTES_PER_ACTION) {
+            throw new IllegalArgumentException("Трудозатраты должны быть от 0 до " + MAX_MINUTES_PER_ACTION + " минут.");
+        }
+        return minutesSpent;
     }
 }

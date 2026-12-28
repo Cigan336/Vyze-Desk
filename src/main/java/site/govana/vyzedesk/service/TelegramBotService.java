@@ -21,24 +21,23 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Service("telegramBotService")
 @Primary
 public class TelegramBotService implements TelegramNotificationPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(TelegramBotService.class);
-    private static final Pattern UPDATE_ID_PATTERN = Pattern.compile("\"update_id\"\\s*:\\s*(\\d+)");
-    private static final Pattern CALLBACK_DATA_PATTERN = Pattern.compile("\"data\"\\s*:\\s*\"((?:take|resolve|escalate):\\d+)\"");
-    private static final Pattern CALLBACK_ID_PATTERN = Pattern.compile("\"callback_query\"\\s*:\\s*\\{\\s*\"id\"\\s*:\\s*\"([^\"]+)\"");
 
     private final TelegramNotificationRepository telegramRepo;
     private final UserAccountRepository userRepo;
     private final TicketWorkflowService workflowService;
     private final VyzeProperties properties;
     private final HttpClient httpClient;
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final AtomicLong lastUpdateId = new AtomicLong(0);
 
     public TelegramBotService(TelegramNotificationRepository telegramRepo,
@@ -121,30 +120,69 @@ public class TelegramBotService implements TelegramNotificationPublisher {
         }
     }
 
-    private void processUpdatesJson(String body) {
-        Matcher idMatcher = UPDATE_ID_PATTERN.matcher(body);
-        while (idMatcher.find()) {
-            long id = Long.parseLong(idMatcher.group(1));
-            lastUpdateId.accumulateAndGet(id, Math::max);
+    void processUpdatesJson(String body) {
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(body);
+        } catch (Exception ex) {
+            log.warn("Failed to parse Telegram updates JSON: {}", ex.getMessage());
+            return;
         }
-        Matcher dataMatcher = CALLBACK_DATA_PATTERN.matcher(body);
-        UserAccount defaultEngineer = userRepo.findByUsername("kuznetsov").orElse(null);
-        while (dataMatcher.find()) {
-            String[] parts = dataMatcher.group(1).split(":");
-            if (parts.length == 2) {
+        JsonNode results = root.get("result");
+        if (results == null || !results.isArray()) {
+            return;
+        }
+        for (JsonNode update : results) {
+            JsonNode updateIdNode = update.get("update_id");
+            if (updateIdNode != null && updateIdNode.canConvertToLong()) {
+                lastUpdateId.accumulateAndGet(updateIdNode.asLong(), Math::max);
+            }
+            JsonNode cb = update.get("callback_query");
+            if (cb == null || cb.isNull()) {
+                continue;
+            }
+            String callbackId = textOf(cb, "id");
+            String data = textOf(cb, "data");
+            String chatId = extractSenderChatId(cb);
+
+            Optional<UserAccount> actorOpt = (chatId != null && !chatId.isBlank())
+                    ? userRepo.findByTelegramChatId(chatId)
+                    : Optional.empty();
+            if (actorOpt.isEmpty() || !actorOpt.get().getRole().isStaff()) {
+                log.warn("Ignored unauthorized Telegram callback from chat_id={}", chatId);
+                continue;
+            }
+            if (data != null && data.matches("(?:take|resolve|escalate):\\d+")) {
+                String[] parts = data.split(":");
                 String action = parts[0];
                 Long ticketId = Long.parseLong(parts[1]);
                 try {
-                    applyTicketAction(ticketId, action, defaultEngineer);
+                    applyTicketAction(ticketId, action, actorOpt.get());
                 } catch (RuntimeException ex) {
-                    log.warn("Telegram callback {} failed: {}", dataMatcher.group(1), ex.getMessage());
+                    log.warn("Telegram callback {} failed: {}", data, ex.getMessage());
                 }
             }
+            if (callbackId != null && !callbackId.isBlank() && properties.getTelegram().isConfigured()) {
+                answerCallbackQuery(callbackId);
+            }
         }
-        Matcher cbMatcher = CALLBACK_ID_PATTERN.matcher(body);
-        while (cbMatcher.find()) {
-            answerCallbackQuery(cbMatcher.group(1));
+    }
+
+    private String extractSenderChatId(JsonNode cb) {
+        JsonNode msgChat = cb.path("message").path("chat").get("id");
+        if (msgChat != null && !msgChat.isNull()) {
+            return msgChat.asString();
         }
+        JsonNode fromId = cb.path("from").get("id");
+        if (fromId != null && !fromId.isNull()) {
+            return fromId.asString();
+        }
+        return null;
+    }
+
+    private String textOf(JsonNode node, String field) {
+        JsonNode child = node.get(field);
+        return (child != null && !child.isNull()) ? child.asString() : null;
     }
 
     private boolean sendMessageWithButtons(String chatId, String text, Long ticketId) {

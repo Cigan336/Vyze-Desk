@@ -82,6 +82,13 @@ public class AnalyticsController {
         if (value == null) {
             return "";
         }
-        return value.replace(";", ",").replace("\n", " ").replace("\r", "");
+        String cleaned = value.replace(";", ",").replace("\n", " ").replace("\r", "");
+        if (!cleaned.isEmpty()) {
+            char first = cleaned.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t') {
+                return "'" + cleaned;
+            }
+        }
+        return cleaned;
     }
 }

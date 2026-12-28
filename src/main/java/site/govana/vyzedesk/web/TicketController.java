@@ -140,11 +140,21 @@ public class TicketController {
                          Principal principal,
                          RedirectAttributes ra) {
         UserAccount me = findUser(principal);
-        if (title == null || title.isBlank() || description == null || description.isBlank()) {
+        String cleanTitle = title != null ? title.trim() : "";
+        String cleanDesc = description != null ? description.trim() : "";
+        if (cleanTitle.isBlank() || cleanDesc.isBlank()) {
             ra.addFlashAttribute("error", "Заполните тему и описание проблемы.");
             return "redirect:/tickets/new";
         }
-        Ticket ticket = autoDispatchService.createUserTicket(me, title.trim(), description.trim(), category, null);
+        if (cleanTitle.length() > 180) {
+            ra.addFlashAttribute("error", "Тема заявки не должна превышать 180 символов.");
+            return "redirect:/tickets/new";
+        }
+        if (cleanDesc.length() > 2000) {
+            ra.addFlashAttribute("error", "Описание проблемы не должно превышать 2000 символов.");
+            return "redirect:/tickets/new";
+        }
+        Ticket ticket = autoDispatchService.createUserTicket(me, cleanTitle, cleanDesc, category, null);
         if (file != null && !file.isEmpty()) {
             try {
                 attachmentService.store(ticket, null, me, file);

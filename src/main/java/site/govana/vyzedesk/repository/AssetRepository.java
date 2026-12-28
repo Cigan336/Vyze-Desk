@@ -13,6 +13,8 @@ public interface AssetRepository extends JpaRepository<Asset, Long> {
     Optional<Asset> findByInventoryCode(String inventoryCode);
     List<Asset> findByOwnerOrderByAssetTypeAsc(UserAccount owner);
     List<Asset> findByMonitoringEnabledTrue();
+    long countByMonitoringEnabledTrue();
+    long countByMonitoringEnabledTrueAndStatus(AssetStatus status);
     List<Asset> findByMonitoringEnabledTrueAndStatusOrderByInventoryCodeAsc(AssetStatus status);
     List<Asset> findByAssetTypeOrderByInventoryCodeAsc(AssetType assetType);
     List<Asset> findAllByOrderByAssetTypeAscInventoryCodeAsc();

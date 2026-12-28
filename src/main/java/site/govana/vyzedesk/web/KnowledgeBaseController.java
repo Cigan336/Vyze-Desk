@@ -1,5 +1,6 @@
 package site.govana.vyzedesk.web;
 
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,8 @@ import site.govana.vyzedesk.repository.UserAccountRepository;
 import site.govana.vyzedesk.service.KnowledgeBaseService;
 
 import java.security.Principal;
+import java.util.HashSet;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/kb")
@@ -81,8 +84,19 @@ public class KnowledgeBaseController {
     }
 
     @PostMapping("/{id}/helpful")
-    public String helpful(@PathVariable Long id, RedirectAttributes ra) {
+    @SuppressWarnings("unchecked")
+    public String helpful(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        Set<Long> voted = (Set<Long>) session.getAttribute("kbHelpfulVoted");
+        if (voted == null) {
+            voted = new HashSet<>();
+        }
+        if (voted.contains(id)) {
+            ra.addFlashAttribute("success", "Вы уже оценили эту статью.");
+            return "redirect:/kb/" + id;
+        }
         kbService.markHelpful(id);
+        voted.add(id);
+        session.setAttribute("kbHelpfulVoted", voted);
         ra.addFlashAttribute("success", "Спасибо за отзыв — это помогает улучшать базу знаний!");
         return "redirect:/kb/" + id;
     }

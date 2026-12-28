@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class AutoDispatchService {
@@ -16,6 +17,8 @@ public class AutoDispatchService {
     public static final Set<TicketStatus> OPEN_STATUSES = Set.of(
             TicketStatus.NEW, TicketStatus.IN_PROGRESS, TicketStatus.WAITING_USER, TicketStatus.ESCALATED
     );
+
+    private final AtomicLong ticketSequence = new AtomicLong(0);
 
     private final TicketRepository ticketRepo;
     private final TicketEventRepository eventRepo;
@@ -143,8 +146,7 @@ public class AutoDispatchService {
     }
 
     public synchronized String generateNextNumber() {
-        long max = ticketRepo.findAll().stream()
-                .map(Ticket::getTicketNumber)
+        long dbMax = ticketRepo.findAllTicketNumbers().stream()
                 .filter(n -> n != null && n.startsWith("VYZE-"))
                 .mapToLong(n -> {
                     try {
@@ -155,6 +157,8 @@ public class AutoDispatchService {
                 })
                 .max()
                 .orElse(0L);
-        return String.format("VYZE-%04d", max + 1);
+        long next = Math.max(ticketSequence.get(), dbMax) + 1;
+        ticketSequence.set(next);
+        return String.format("VYZE-%04d", next);
     }
 }

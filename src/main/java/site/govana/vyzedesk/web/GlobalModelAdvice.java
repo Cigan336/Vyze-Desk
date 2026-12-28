@@ -1,5 +1,6 @@
 package site.govana.vyzedesk.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -49,34 +50,54 @@ public class GlobalModelAdvice {
     }
 
     @ModelAttribute("activeOutages")
-    public List<Asset> activeOutages() {
+    public List<Asset> activeOutages(Authentication authentication, HttpServletRequest request) {
+        if (isAnonymous(authentication) || isFragmentOrApi(request)) {
+            return List.of();
+        }
         return assetRepo.findByMonitoringEnabledTrueAndStatusOrderByInventoryCodeAsc(AssetStatus.DOWN);
     }
 
     @ModelAttribute("globalOpenTicketsCount")
-    public long globalOpenTicketsCount() {
+    public long globalOpenTicketsCount(Authentication authentication, HttpServletRequest request) {
+        if (isAnonymous(authentication) || isFragmentOrApi(request)) {
+            return 0L;
+        }
         return ticketRepo.countByStatusIn(OPEN_STATUSES);
     }
 
     @ModelAttribute("monitoredTotalCount")
-    public int monitoredTotalCount() {
-        return assetRepo.findByMonitoringEnabledTrue().size();
+    public long monitoredTotalCount(Authentication authentication, HttpServletRequest request) {
+        if (isAnonymous(authentication) || isFragmentOrApi(request)) {
+            return 0L;
+        }
+        return assetRepo.countByMonitoringEnabledTrue();
     }
 
     @ModelAttribute("monitoredUpCount")
-    public long monitoredUpCount() {
-        return assetRepo.findByMonitoringEnabledTrue().stream()
-                .filter(a -> a.getStatus() == AssetStatus.UP)
-                .count();
+    public long monitoredUpCount(Authentication authentication, HttpServletRequest request) {
+        if (isAnonymous(authentication) || isFragmentOrApi(request)) {
+            return 0L;
+        }
+        return assetRepo.countByMonitoringEnabledTrueAndStatus(AssetStatus.UP);
     }
 
     @ModelAttribute("teamUsers")
-    public List<UserAccount> teamUsers() {
+    public List<UserAccount> teamUsers(Authentication authentication, HttpServletRequest request) {
+        if (isAnonymous(authentication) || isFragmentOrApi(request)) {
+            return List.of();
+        }
+        UserAccount me = currentUser(authentication);
+        if (me == null || me.getRole() == Role.EMPLOYEE) {
+            return List.of();
+        }
         return userRepo.findAll();
     }
 
     @ModelAttribute("recentNotifications")
-    public List<TicketEvent> recentNotifications(Authentication authentication) {
+    public List<TicketEvent> recentNotifications(Authentication authentication, HttpServletRequest request) {
+        if (isAnonymous(authentication) || isFragmentOrApi(request)) {
+            return List.of();
+        }
         UserAccount me = currentUser(authentication);
         if (me == null) {
             return List.of();
@@ -91,5 +112,24 @@ public class GlobalModelAdvice {
                     .toList();
         }
         return events.stream().limit(6).toList();
+    }
+
+    private boolean isAnonymous(Authentication authentication) {
+        return authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName());
+    }
+
+    private boolean isFragmentOrApi(HttpServletRequest request) {
+        if (request == null) {
+            return false;
+        }
+        String uri = request.getRequestURI();
+        if (uri == null) {
+            return false;
+        }
+        return uri.startsWith("/api/")
+                || uri.equals("/health")
+                || uri.equals("/kb/suggest")
+                || (uri.startsWith("/tickets/") && (uri.endsWith("/chat") || uri.endsWith("/drawer")));
     }
 }

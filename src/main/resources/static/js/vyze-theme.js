@@ -298,6 +298,12 @@
             window.closeTicketSheet();
         });
 
+        // Clear drawer DOM on close so HTMX polling (every 4s) stops immediately
+        dialog.addEventListener('close', () => {
+            const c = document.getElementById('cb-ticket-sheet-content');
+            if (c) c.innerHTML = '';
+        });
+
         // closedby="any" fallback for Safari (guide: dialog)
         if (!('closedBy' in HTMLDialogElement.prototype)) {
             const outside = (e) => {

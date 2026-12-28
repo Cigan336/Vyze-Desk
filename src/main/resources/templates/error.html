@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru" data-skin="corbel" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ошибка')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('')}"></header>
+
+    <main class="main-container" style="max-width:680px;padding-top:64px;">
+        <section class="gd-panel" style="text-align:center;padding:40px 28px;">
+            <div class="badge tabular" style="margin-bottom:14px;" th:text="${statusCode != null ? statusCode : (status != null ? status : 'Ошибка')}">404</div>
+            <h1 class="page-title" style="margin-bottom:10px;" th:text="${errorTitle != null ? errorTitle : 'Что-то пошло не так'}">Запись не найдена</h1>
+            <p class="muted" style="margin-bottom:24px;" th:text="${errorMessage != null ? errorMessage : 'Запрошенная страница недоступна или была удалена.'}">
+                Запрошенная страница недоступна.
+            </p>
+            <div class="row" style="justify-content:center;gap:10px;">
+                <a th:href="@{/tickets}" class="btn btn-primary">Вернуться к заявкам</a>
+                <a th:href="@{/kb}" class="btn">База знаний</a>
+            </div>
+        </section>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>
