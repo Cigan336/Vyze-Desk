@@ -1,7 +1,7 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Все 10 этапов завершены:** выполняем финальную сборку JAR и сквозную проверку UI в браузере.
+- **Этап 11 и 12 завершены:** роли жёстко разделены (минимальный кабинет сотрудника без CMDB и чужих тикетов, убрано создание заявок у инженеров/руководителя) и добавлен живой HTMX-чат между автором заявки и специалистом.
 
 ## Выполненные этапы
 - **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
@@ -14,6 +14,8 @@
 - **Этап 8:** реализован `TelegramBotService` (отправка через `tg-api.govana.site`, опциональный long-polling, единый `handleCallback`), веб-симулятор `/telegram-sim` и `TelegramBotServiceTest`. Все 11 тестов зелёные.
 - **Этап 9:** созданы `AnalyticsController` (`/analytics` и `/api/analytics/summary`), `dashboard.html` с 4 графиками Chart.js (реагируют на переключение темы) и `AnalyticsControllerTest`. Все 13 тестов зелёные.
 - **Этап 10:** добавлены multi-stage `Dockerfile` (Temurin 25, non-root, `HEALTHCHECK`), `.dockerignore`, `compose.yaml` (PostgreSQL 16 + `website1_default`), обновлена документация деплоя на `servicedesk.govana.site`.
+- **Этап 11:** упрощён интерфейс и ужесточён доступ по ролям (сотруднику — только «Мои заявки», создание заявки и CSAT; инженерам/руководителю убрано создание заявок; закрыт доступ к `/cmdb` и чужим заявкам для `EMPLOYEE`).
+- **Этап 12:** добавлен живой HTMX-чат (`ChatMessage`, `ChatMessageRepository`, `TicketChatService`, `fragments/chat.html`, автообновление каждые 3 с после принятия заявки в работу) и новые тесты `RoleIsolationAndChatTest`.
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.

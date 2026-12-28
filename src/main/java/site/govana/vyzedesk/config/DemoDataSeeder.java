@@ -19,6 +19,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final TicketRepository ticketRepo;
     private final TicketEventRepository eventRepo;
     private final TelegramNotificationRepository telegramRepo;
+    private final ChatMessageRepository chatRepo;
     private final PasswordEncoder passwordEncoder;
 
     public DemoDataSeeder(UserAccountRepository userRepo,
@@ -27,6 +28,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                           TicketRepository ticketRepo,
                           TicketEventRepository eventRepo,
                           TelegramNotificationRepository telegramRepo,
+                          ChatMessageRepository chatRepo,
                           PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
         this.assetRepo = assetRepo;
@@ -34,6 +36,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.ticketRepo = ticketRepo;
         this.eventRepo = eventRepo;
         this.telegramRepo = telegramRepo;
+        this.chatRepo = chatRepo;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -193,6 +196,17 @@ public class DemoDataSeeder implements ApplicationRunner {
         ticketRepo.save(t14);
         eventRepo.save(new TicketEvent(t14, null, TicketEventType.PROACTIVE_ALERT,
                 "Проактивный контроль зафиксировал деградацию I/O на " + srvDb.getHardwareSummary() + ".", t14.getCreatedAt()));
+
+        // Начальная переписка в чате по активной заявке t12
+        chatRepo.save(new ChatMessage(t12, petrov,
+                "Добрый день, Иван! Взял вашу заявку в работу. Подскажите, гаснет только правый монитор или оба?",
+                t12.getCreatedAt().plusMinutes(14)));
+        chatRepo.save(new ChatMessage(t12, ivanov,
+                "Здравствуйте! Гаснет только правый, который подключён через переходник DisplayPort.",
+                t12.getCreatedAt().plusMinutes(18)));
+        chatRepo.save(new ChatMessage(t12, petrov,
+                "Понял, захвачу запасной кабель DP и подойду в кабинет 204 через 10 минут.",
+                t12.getCreatedAt().plusMinutes(21)));
 
         // Начальные уведомления в веб-симуляторе Telegram
         telegramRepo.save(new TelegramNotification(t12, petrov, petrov.getTelegramChatId(),

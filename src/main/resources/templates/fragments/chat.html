@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="chatBody">
+    <div th:if="${#lists.isEmpty(chatMessages)}" class="muted" style="padding:18px 8px;text-align:center;">
+        Сообщений пока нет. Напишите детали проблемы или уточняющий вопрос.
+    </div>
+
+    <div class="chat-msg"
+         th:each="m : ${chatMessages}"
+         th:with="isMine=${currentUser != null and m.sender.id == currentUser.id}"
+         th:classappend="${isMine} ? ' chat-msg--mine' : ' chat-msg--other'">
+        <div class="chat-meta">
+            <strong th:text="${m.sender.fullName}">Пользователь</strong>
+            <span class="muted" th:text="${m.sender.role.displayName}">Роль</span>
+            <span class="muted tabular" th:text="${#temporals.format(m.createdAt, 'dd.MM HH:mm')}">28.12 14:20</span>
+        </div>
+        <div class="chat-text" th:text="${m.content}">Текст сообщения</div>
+    </div>
+</div>
+</body>
+</html>

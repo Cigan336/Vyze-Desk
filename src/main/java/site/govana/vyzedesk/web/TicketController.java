@@ -12,6 +12,7 @@ import site.govana.vyzedesk.repository.TicketEventRepository;
 import site.govana.vyzedesk.repository.TicketRepository;
 import site.govana.vyzedesk.repository.UserAccountRepository;
 import site.govana.vyzedesk.service.AutoDispatchService;
+import site.govana.vyzedesk.service.TicketChatService;
 import site.govana.vyzedesk.service.TicketWorkflowService;
 
 import java.security.Principal;
@@ -27,19 +28,22 @@ public class TicketController {
     private final UserAccountRepository userRepo;
     private final AutoDispatchService autoDispatchService;
     private final TicketWorkflowService workflowService;
+    private final TicketChatService chatService;
 
     public TicketController(TicketRepository ticketRepo,
                             TicketEventRepository eventRepo,
                             AssetRepository assetRepo,
                             UserAccountRepository userRepo,
                             AutoDispatchService autoDispatchService,
-                            TicketWorkflowService workflowService) {
+                            TicketWorkflowService workflowService,
+                            TicketChatService chatService) {
         this.ticketRepo = ticketRepo;
         this.eventRepo = eventRepo;
         this.assetRepo = assetRepo;
         this.userRepo = userRepo;
         this.autoDispatchService = autoDispatchService;
         this.workflowService = workflowService;
+        this.chatService = chatService;
     }
 
     @GetMapping
@@ -119,7 +123,44 @@ public class TicketController {
         enforceTicketAccess(ticket, me);
         model.addAttribute("ticket", ticket);
         model.addAttribute("events", eventRepo.findByTicketOrderByCreatedAtAsc(ticket));
+        model.addAttribute("chatMessages", chatService.getMessages(id, me));
+        model.addAttribute("canSendChat", chatService.canSendMessage(ticket, me));
         return "tickets/detail";
+    }
+
+    @GetMapping("/{id}/chat")
+    public String chatMessages(@PathVariable Long id, Principal principal, Model model) {
+        UserAccount me = findUser(principal);
+        Ticket ticket = workflowService.getTicket(id);
+        enforceTicketAccess(ticket, me);
+        model.addAttribute("chatMessages", chatService.getMessages(id, me));
+        return "fragments/chat :: chatBody";
+    }
+
+    @PostMapping("/{id}/chat")
+    public String sendChatMessage(@PathVariable Long id,
+                                  @RequestParam String content,
+                                  @RequestHeader(value = "HX-Request", required = false) String hxRequest,
+                                  Principal principal,
+                                  RedirectAttributes ra,
+                                  Model model) {
+        UserAccount me = findUser(principal);
+        Ticket ticket = workflowService.getTicket(id);
+        enforceTicketAccess(ticket, me);
+        try {
+            chatService.sendMessage(id, me, content);
+        } catch (RuntimeException ex) {
+            if (hxRequest == null) {
+                ra.addFlashAttribute("error", ex.getMessage());
+                return "redirect:/tickets/" + id;
+            }
+            model.addAttribute("chatError", ex.getMessage());
+        }
+        if (hxRequest != null) {
+            model.addAttribute("chatMessages", chatService.getMessages(id, me));
+            return "fragments/chat :: chatBody";
+        }
+        return "redirect:/tickets/" + id;
     }
 
     @PostMapping("/{id}/take")

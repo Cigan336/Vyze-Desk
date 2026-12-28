@@ -31,6 +31,47 @@
                     <p style="white-space:pre-wrap;margin:8px 0 0;" th:text="${ticket.description}">Текст</p>
                 </section>
 
+                <!-- Живой чат между автором заявки и специалистом (HTMX) -->
+                <section class="gd-panel">
+                    <div class="row-between" style="margin-bottom:12px;">
+                        <h2 class="panel-title" style="margin:0;"
+                            th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Чат со специалистом' : 'Чат с сотрудником'">Чат</h2>
+                        <span th:if="${ticket.status.name() == 'NEW'}" class="badge">Ожидает принятия</span>
+                        <span th:if="${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'}" class="badge badge-info">Открыт · авто-обновление</span>
+                        <span th:if="${ticket.status.name() == 'RESOLVED' or ticket.status.name() == 'CLOSED'}" class="badge badge-ok">Архив</span>
+                    </div>
+
+                    <div th:if="${ticket.status.name() == 'NEW'}" class="alert alert-info" style="margin:0;">
+                        Чат откроется, как только специалист примет заявку в работу.
+                    </div>
+
+                    <div th:if="${ticket.status.name() != 'NEW'}">
+                        <div id="chat-body" class="chat-box"
+                             th:attr="hx-get=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'} ? @{/tickets/{id}/chat(id=${ticket.id})} : null,
+                                      hx-trigger=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'} ? 'every 3s' : null,
+                                      hx-swap='innerHTML'">
+                            <div th:replace="~{fragments/chat :: chatBody}"></div>
+                        </div>
+
+                        <form th:if="${canSendChat}"
+                              th:action="@{/tickets/{id}/chat(id=${ticket.id})}"
+                              method="post"
+                              class="chat-form"
+                              th:attr="hx-post=@{/tickets/{id}/chat(id=${ticket.id})}"
+                              hx-target="#chat-body"
+                              hx-swap="innerHTML"
+                              hx-on::after-request="this.reset()">
+                            <input class="gd-input" type="text" name="content" placeholder="Напишите сообщение..." autocomplete="off" required>
+                            <button type="submit" class="btn btn-primary">Отправить</button>
+                        </form>
+
+                        <p th:if="${ticket.status.name() == 'RESOLVED' or ticket.status.name() == 'CLOSED'}"
+                           class="muted" style="margin-top:10px;font-size:12px;">
+                            Чат закрыт, заявка решена. Переписка сохранена в режиме чтения.
+                        </p>
+                    </div>
+                </section>
+
                 <!-- Панель действий инженера / руководителя -->
                 <section class="gd-panel" th:if="${currentUser != null and currentUser.role.staff and ticket.status.name() != 'CLOSED'}">
                     <h2 class="panel-title">Действия инженера</h2>
