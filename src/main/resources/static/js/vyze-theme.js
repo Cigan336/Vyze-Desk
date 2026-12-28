@@ -513,17 +513,40 @@
         }
     });
 
-    // Preserve scroll position during background polling, scroll down on new send
-    const scrollState = new WeakMap();
+    // Skip unchanged HTMX polling swaps so images & messages never flicker; animate only newly added messages
+    const chatSwapState = new WeakMap();
+    const domParser = new DOMParser();
     document.addEventListener('htmx:beforeSwap', (e) => {
         const target = e.detail?.target;
-        if (target?.classList?.contains('chat-box')) {
-            scrollState.set(target, target.scrollHeight - target.scrollTop - target.clientHeight < 64);
+        if (!target?.classList?.contains('chat-box')) return;
+        const curThread = target.querySelector('.chat-thread');
+        const curSig = curThread?.getAttribute('data-chat-sig');
+        const raw = e.detail?.serverResponse;
+        if (curSig && typeof raw === 'string') {
+            const nextThread = domParser.parseFromString(raw, 'text/html').querySelector('.chat-thread');
+            const nextSig = nextThread?.getAttribute('data-chat-sig');
+            if (nextSig && curSig === nextSig) {
+                e.detail.shouldSwap = false;
+                return;
+            }
         }
+        const knownIds = new Set();
+        target.querySelectorAll('.chat-msg[data-msg-id]').forEach((el) => knownIds.add(el.dataset.msgId));
+        chatSwapState.set(target, {
+            nearBottom: target.scrollHeight - target.scrollTop - target.clientHeight < 64,
+            knownIds
+        });
     });
     document.addEventListener('htmx:afterSwap', (e) => {
         const target = e.detail?.target;
-        if (target?.classList?.contains('chat-box') && scrollState.get(target) !== false) {
+        if (!target?.classList?.contains('chat-box')) return;
+        const state = chatSwapState.get(target);
+        if (state?.knownIds) {
+            target.querySelectorAll('.chat-msg[data-msg-id]').forEach((el) => {
+                if (!state.knownIds.has(el.dataset.msgId)) el.classList.add('is-fresh');
+            });
+        }
+        if (state?.nearBottom !== false) {
             target.scrollTop = target.scrollHeight;
         }
     });
