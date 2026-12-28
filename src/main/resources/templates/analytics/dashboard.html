@@ -147,6 +147,81 @@
             </section>
         </div>
 
+        <!-- Corbel row: Heatmap (Обращения по времени) + Interactive Donut (Заявки по категориям) -->
+        <div class="cb-activity-grid cb-only" th:if="${activity != null}">
+            <section class="gd-panel cb-heat-card" aria-label="Обращения по времени">
+                <div class="cb-card-head">
+                    <h2 class="panel-title" style="margin:0;">Обращения по времени</h2>
+                    <div class="cb-heat-legend" aria-hidden="true">
+                        <span>0</span>
+                        <i style="background:var(--cb-heat-0)"></i>
+                        <i style="background:var(--cb-heat-1)"></i>
+                        <i style="background:var(--cb-heat-2)"></i>
+                        <i style="background:var(--cb-heat-3)"></i>
+                        <i style="background:var(--cb-heat-4)"></i>
+                        <span class="tabular" th:text="${activity.heatmapMax} + '+'">3+</span>
+                    </div>
+                </div>
+                <div class="cb-heat-grid" role="img" aria-label="Распределение заявок по дням недели и времени суток">
+                    <span></span>
+                    <span class="cb-heat-day">Пн</span>
+                    <span class="cb-heat-day">Вт</span>
+                    <span class="cb-heat-day">Ср</span>
+                    <span class="cb-heat-day">Чт</span>
+                    <span class="cb-heat-day">Пт</span>
+                    <span class="cb-heat-day">Сб</span>
+                    <span class="cb-heat-day">Вс</span>
+
+                    <th:block th:each="row, rStat : ${activity.heatmap}">
+                        <span class="cb-heat-part"
+                              th:text="${rStat.index == 0 ? '00:00 – 08:00' : (rStat.index == 1 ? '08:00 – 12:00' : (rStat.index == 2 ? '12:00 – 16:00' : '16:00 – 24:00'))}">08:00 – 12:00</span>
+                        <button type="button"
+                                th:each="val, cStat : ${row}"
+                                class="cb-heat-cell"
+                                th:style="|background:var(--cb-heat-${val <= 0 ? 0 : (activity.heatmapMax <= 1 ? 4 : ((val * 4 + activity.heatmapMax - 1) / activity.heatmapMax > 4 ? 4 : (val * 4 + activity.heatmapMax - 1) / activity.heatmapMax))})|"
+                                th:attr="data-count=${val},
+                                         data-day=${cStat.index == 0 ? 'Пн' : (cStat.index == 1 ? 'Вт' : (cStat.index == 2 ? 'Ср' : (cStat.index == 3 ? 'Чт' : (cStat.index == 4 ? 'Пт' : (cStat.index == 5 ? 'Сб' : 'Вс')))))},
+                                         data-part=${rStat.index == 0 ? '00:00 – 08:00' : (rStat.index == 1 ? '08:00 – 12:00' : (rStat.index == 2 ? '12:00 – 16:00' : '16:00 – 24:00'))},
+                                         aria-label='Заявок: ' + ${val}">
+                        </button>
+                    </th:block>
+                </div>
+                <div class="cb-heat-tip" id="cb-heat-tip" hidden aria-hidden="true">
+                    <b id="cb-heat-tip-val">0 заявок</b>
+                    <span id="cb-heat-tip-meta">Пн, 08:00 – 12:00</span>
+                </div>
+            </section>
+
+            <section class="gd-panel cb-donut-card" aria-label="Заявки по категориям" th:attr="data-donut-total=${activity.totalForDonut}">
+                <h2 class="panel-title" style="margin:0 0 12px;">Заявки по категориям</h2>
+                <div class="cb-donut-layout">
+                    <div class="cb-donut-info">
+                        <div class="kpi-value tabular" style="font-size:28px;" th:text="${activity.totalForDonut}">14</div>
+                        <div class="muted" style="font-size:12.5px;margin:2px 0 12px;">всего зарегистрировано</div>
+                        <ul class="cb-donut-legend">
+                            <li th:each="c, stat : ${activity.categories}">
+                                <button type="button" class="cb-donut-item"
+                                        th:attr="data-donut-idx=${stat.index}, data-donut-pct=${c.percent}, data-donut-label=${c.label}">
+                                    <i th:style="|background:var(--cb-c${(stat.index % 5) + 1})|"></i>
+                                    <span class="cb-donut-name" th:text="${c.label}">Категория</span>
+                                    <b class="tabular" th:text="${c.count}">0</b>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="cb-donut-wrap">
+                        <svg viewBox="0 0 160 160" class="cb-donut-svg" id="cb-cat-donut" role="img" aria-label="Диаграмма категорий заявок">
+                            <circle cx="80" cy="80" r="60" fill="none" stroke="var(--cb-well)" stroke-width="20"/>
+                        </svg>
+                        <div class="cb-donut-center">
+                            <b id="cb-donut-pct" class="tabular" th:text="${!#lists.isEmpty(activity.categories) ? activity.categories[0].percent + '%' : '0%'}">0%</b>
+                            <small id="cb-donut-label" th:text="${!#lists.isEmpty(activity.categories) ? activity.categories[0].label : 'Нет данных'}">Категория</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
         <section class="gd-panel" style="margin-bottom:20px;">
             <h2 class="panel-title">Трудозатраты по оборудованию (мин)</h2>
             <p class="muted" style="margin-bottom:10px;font-size:12px;">Помогает планировать замену техники и ИТ-бюджет.</p>

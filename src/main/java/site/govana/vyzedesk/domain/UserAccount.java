@@ -33,6 +33,9 @@ public class UserAccount {
     @Column(length = 64)
     private String telegramChatId;
 
+    @Column(length = 128)
+    private String email;
+
     protected UserAccount() {
     }
 
@@ -67,16 +70,32 @@ public class UserAccount {
         return fullName;
     }
 
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
     public String getDepartment() {
         return department;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
     }
 
     public Role getRole() {
         return role;
     }
 
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
     public Specialization getSpecialization() {
         return specialization;
+    }
+
+    public void setSpecialization(Specialization specialization) {
+        this.specialization = specialization;
     }
 
     public String getTelegramChatId() {
@@ -85,5 +104,28 @@ public class UserAccount {
 
     public void setTelegramChatId(String telegramChatId) {
         this.telegramChatId = telegramChatId;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getEffectiveEmail() {
+        return (email != null && !email.isBlank()) ? email : username + "@vyze.local";
+    }
+
+    public String getInitials() {
+        if (fullName == null || fullName.isBlank()) {
+            return username != null && !username.isBlank() ? username.substring(0, 1).toUpperCase() : "?";
+        }
+        String[] parts = fullName.trim().split("\\s+");
+        if (parts.length >= 2) {
+            return (parts[0].substring(0, 1) + parts[1].substring(0, 1)).toUpperCase();
+        }
+        return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase();
     }
 }

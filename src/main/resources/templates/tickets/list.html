@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Заявки')}"></head>
 <body>
 <div class="app-shell">
@@ -9,69 +9,82 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title" th:text="${isEmployee} ? 'Мои заявки' : 'Очередь заявок'">Заявки</h1>
-                <p class="muted" th:text="${isEmployee} ? 'Создайте обращение, и специалист подключится к чату по вашей проблеме.' : 'Авто-диспетчеризация без ручной L1, контекст CMDB и контроль SLA в реальном времени.'">Описание</p>
+                <p class="muted" th:text="${isEmployee} ? 'Нажмите на заявку, чтобы открыть боковую панель с этапами и чатом.' : 'Авто-диспетчеризация, контекст CMDB и выезжающая карточка тикета сбоку.'">Описание</p>
             </div>
-            <a th:if="${isEmployee}" th:href="@{/tickets/new}" class="btn btn-primary">+ Создать заявку</a>
+            <div class="row">
+                <a th:href="@{/workspace}" class="btn cb-only">Открыть доску</a>
+                <a th:if="${isEmployee}" th:href="@{/tickets/new}" class="btn btn-primary">+ Создать заявку</a>
+            </div>
         </div>
 
         <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
         <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
-        <!-- Служебная полоса KPI только для инженеров и руководителя -->
-        <div class="kpi-strip" th:if="${!isEmployee}">
+        <!-- 4 KPI cards in Corbel Orders style (only for engineers & manager) -->
+        <div class="kpi-strip cb-orders-kpi" th:if="${!isEmployee}">
             <div class="kpi-card cb-tile-sky">
-                <div class="kpi-label">Всего в выборке</div>
-                <div class="kpi-value tabular" th:text="${#lists.size(tickets)}">0</div>
-            </div>
-            <div class="kpi-card cb-tile-mint">
-                <div class="kpi-label">Открытые</div>
+                <div class="kpi-label">Открытые заявки</div>
                 <div class="kpi-value tabular" th:text="${openCount}">0</div>
+                <div class="kpi-sub">Ожидают решения или ответа</div>
             </div>
-            <div class="kpi-card cb-tile-coral">
+            <div class="kpi-card">
+                <div class="kpi-label">В работе / Эскалация</div>
+                <div class="kpi-value tabular" th:text="${inProgressCount}">0</div>
+                <div class="kpi-sub">На линиях L2 и L3</div>
+            </div>
+            <div class="kpi-card">
                 <div class="kpi-label">Проактивные (мониторинг)</div>
                 <div class="kpi-value tabular" th:text="${proactiveCount}">0</div>
+                <div class="kpi-sub">Автоматически от CMDB</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Всего в системе</div>
+                <div class="kpi-value tabular" th:text="${totalBaseCount}">0</div>
+                <div class="kpi-sub">За весь период работы</div>
             </div>
         </div>
 
-        <section class="gd-panel">
-            <!-- Фильтры только для инженеров и руководителя -->
-            <form th:if="${!isEmployee}" th:action="@{/tickets}" method="get" class="filter-bar">
-                <div class="field">
-                    <label for="status">Статус</label>
-                    <select class="gd-input" id="status" name="status">
-                        <option value="">Все статусы</option>
-                        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.displayName}"
-                                th:selected="${selectedStatus == s}"></option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="line">Линия</label>
-                    <select class="gd-input" id="line" name="line">
-                        <option value="">Все линии</option>
-                        <option th:each="l : ${lines}" th:value="${l.name()}" th:text="${l.displayName}"
-                                th:selected="${selectedLine == l}"></option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="priority">Приоритет</label>
-                    <select class="gd-input" id="priority" name="priority">
-                        <option value="">Любой</option>
-                        <option th:each="p : ${priorities}" th:value="${p.name()}" th:text="${p.displayName}"
-                                th:selected="${selectedPriority == p}"></option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;min-height:38px;">
-                        <input type="checkbox" name="mine" value="true" th:checked="${mineOnly}">
-                        <span>Только мои</span>
-                    </label>
-                </div>
-                <div class="row">
-                    <button type="submit" class="btn btn-primary">Применить</button>
-                    <a th:href="@{/tickets}" class="btn btn-ghost">Сброс</a>
-                </div>
-            </form>
+        <!-- Corbel status capsule tabs + quick chips + rounded search -->
+        <div class="cb-orders-toolbar" th:if="${!isEmployee}">
+            <div class="cb-tab-scroller" role="tablist" aria-label="Статусы заявок">
+                <a th:href="@{/tickets(line=${selectedLine != null ? selectedLine.name() : null}, mine=${mineOnly ? true : null}, q=${searchQuery})}"
+                   class="cb-status-tab" th:classappend="${selectedStatus == null} ? ' is-active' : ''">
+                    <span>Все</span>
+                    <span class="cb-tab-badge tabular" th:text="${statusCounts['ALL']}">0</span>
+                </a>
+                <a th:each="s : ${statuses}"
+                   th:href="@{/tickets(status=${s.name()}, line=${selectedLine != null ? selectedLine.name() : null}, mine=${mineOnly ? true : null}, q=${searchQuery})}"
+                   class="cb-status-tab" th:classappend="${selectedStatus == s} ? ' is-active' : ''">
+                    <span th:text="${s.displayName}">Статус</span>
+                    <span class="cb-tab-badge tabular" th:text="${statusCounts[s.name()]}">0</span>
+                </a>
+            </div>
 
+            <div class="cb-filter-row">
+                <div class="cb-chip-group" role="group" aria-label="Фильтр линий">
+                    <a th:href="@{/tickets(status=${selectedStatus != null ? selectedStatus.name() : null}, q=${searchQuery})}"
+                       class="cb-chip" th:classappend="${selectedLine == null and !mineOnly} ? ' is-active' : ''">Все линии</a>
+                    <a th:href="@{/tickets(status=${selectedStatus != null ? selectedStatus.name() : null}, line='L2', q=${searchQuery})}"
+                       class="cb-chip" th:classappend="${selectedLine != null and selectedLine.name() == 'L2'} ? ' is-active' : ''">Линия L2</a>
+                    <a th:href="@{/tickets(status=${selectedStatus != null ? selectedStatus.name() : null}, line='L3', q=${searchQuery})}"
+                       class="cb-chip" th:classappend="${selectedLine != null and selectedLine.name() == 'L3'} ? ' is-active' : ''">Линия L3</a>
+                    <a th:href="@{/tickets(status=${selectedStatus != null ? selectedStatus.name() : null}, mine=true, q=${searchQuery})}"
+                       class="cb-chip" th:classappend="${mineOnly} ? ' is-active' : ''">Только мои</a>
+                </div>
+
+                <form th:action="@{/tickets}" method="get" class="cb-search-form">
+                    <input type="hidden" name="status" th:if="${selectedStatus != null}" th:value="${selectedStatus.name()}">
+                    <input type="hidden" name="line" th:if="${selectedLine != null}" th:value="${selectedLine.name()}">
+                    <input type="hidden" name="mine" th:if="${mineOnly}" value="true">
+                    <svg class="cb-search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                    </svg>
+                    <input class="gd-input cb-search-input" type="search" name="q" th:value="${searchQuery}" placeholder="Номер, тема, актив или автор">
+                </form>
+            </div>
+        </div>
+
+        <section class="gd-panel" style="padding:0;overflow:hidden;">
             <!-- Простая таблица для сотрудника -->
             <div class="table-wrap" th:if="${isEmployee}">
                 <table class="data-table">
@@ -86,30 +99,34 @@
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(tickets)}">
-                        <td colspan="5" style="text-align:center;padding:28px;" class="muted">
+                        <td colspan="5" style="text-align:center;padding:34px;" class="muted">
                             У вас пока нет обращений. Нажмите «+ Создать заявку», чтобы описать проблему.
                         </td>
                     </tr>
-                    <tr th:each="t : ${tickets}">
+                    <tr th:each="t : ${tickets}" class="cb-ticket-row" th:attr="data-ticket-id=${t.id}, data-return-to='tickets'">
                         <td class="tabular" style="white-space:nowrap;">
-                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px;" th:text="${t.ticketNumber}">VYZE-0001</a>
+                            <a th:href="@{/tickets/{id}(id=${t.id})}" class="cb-ticket-link" th:attr="data-open-ticket=${t.id}, data-return-to='tickets'" th:text="${t.ticketNumber}">VYZE-0001</a>
                         </td>
                         <td>
-                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:500;" th:text="${t.title}">Тема</a>
+                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:600;" th:attr="data-open-ticket=${t.id}, data-return-to='tickets'" th:text="${t.title}">Тема</a>
                             <div class="muted" style="font-size:12px;margin-top:2px;" th:text="${t.category.displayName}">Категория</div>
                         </td>
                         <td>
-                            <span class="badge"
-                                  th:classappend="${t.status.name() == 'CLOSED' or t.status.name() == 'RESOLVED'} ? ' badge-ok' : (${t.status.name() == 'ESCALATED'} ? ' badge-warn' : ' badge-info')"
-                                  th:text="${t.status.displayName}">Новая</span>
+                            <span class="cb-status-pill">
+                                <i class="cb-status-dot" th:classappend="' is-' + ${#strings.toLowerCase(t.status.name())}"></i>
+                                <span th:text="${t.status.displayName}">Новая</span>
+                            </span>
                         </td>
                         <td>
-                            <span th:if="${t.assignee != null}" th:text="${t.assignee.fullName}">Инженер</span>
+                            <span th:if="${t.assignee != null}" class="cb-person-cell">
+                                <span class="cb-av cb-av-sm" style="--h:181" th:text="${t.assignee.initials}">АП</span>
+                                <span th:text="${t.assignee.fullName}">Инженер</span>
+                            </span>
                             <span th:if="${t.assignee == null}" class="muted">Подбираем специалиста</span>
                         </td>
                         <td class="tabular">
                             <span th:if="${t.csatRating != null}" class="badge badge-ok" th:text="${t.csatRating} + '/5'">5/5</span>
-                            <a th:if="${t.status.name() == 'RESOLVED'}" th:href="@{/tickets/{id}(id=${t.id})}" class="badge badge-warn">Оценить</a>
+                            <a th:if="${t.status.name() == 'RESOLVED'}" th:href="@{/tickets/{id}(id=${t.id})}" th:attr="data-open-ticket=${t.id}, data-return-to='tickets'" class="badge badge-warn">Оценить</a>
                             <span th:if="${t.csatRating == null and t.status.name() != 'RESOLVED'}" class="muted">—</span>
                         </td>
                     </tr>
@@ -122,63 +139,68 @@
                 <table class="data-table">
                     <thead>
                     <tr>
-                        <th>Номер</th>
-                        <th>Тема и источник</th>
+                        <th>Заявка</th>
+                        <th>Тема и автор</th>
                         <th>Актив CMDB</th>
-                        <th>Линия / Приоритет</th>
-                        <th>Статус</th>
+                        <th>Линия</th>
                         <th>Исполнитель</th>
                         <th>SLA</th>
+                        <th>Статус</th>
                         <th>CSAT</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(tickets)}">
-                        <td colspan="8" style="text-align:center;padding:28px;" class="muted">Заявок по выбранным фильтрам нет.</td>
+                        <td colspan="8" style="text-align:center;padding:34px;" class="muted">Заявок по выбранным фильтрам нет.</td>
                     </tr>
-                    <tr th:each="t : ${tickets}">
+                    <tr th:each="t : ${tickets}" class="cb-ticket-row" th:attr="data-ticket-id=${t.id}, data-return-to='tickets'">
                         <td class="tabular" style="white-space:nowrap;">
-                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px;" th:text="${t.ticketNumber}">VYZE-0001</a>
+                            <a th:href="@{/tickets/{id}(id=${t.id})}" class="cb-ticket-link" th:attr="data-open-ticket=${t.id}, data-return-to='tickets'" th:text="${t.ticketNumber}">VYZE-0001</a>
                         </td>
                         <td>
-                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:500;" th:text="${t.title}">Тема</a>
+                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:600;display:block;" th:attr="data-open-ticket=${t.id}, data-return-to='tickets'" th:text="${t.title}">Тема</a>
                             <div class="row" style="margin-top:4px;gap:6px;">
-                                <span class="badge" th:text="${t.category.displayName}">Категория</span>
-                                <span th:if="${t.source.name() == 'PROACTIVE_MONITORING'}" class="badge badge-bad">Мониторинг</span>
+                                <span class="muted" style="font-size:12px;" th:text="${t.requester != null ? t.requester.fullName : 'Автомониторинг'}">Автор</span>
+                                <span class="badge" style="font-size:11px;padding:2px 7px;" th:text="${t.category.displayName}">Категория</span>
+                                <span th:if="${t.source.name() == 'PROACTIVE_MONITORING'}" class="badge badge-bad" style="font-size:11px;padding:2px 7px;">Мониторинг</span>
                             </div>
                         </td>
-                        <td>
+                        <td style="white-space:nowrap;">
                             <div th:if="${t.asset != null}">
-                                <div class="tabular" style="font-weight:500;" th:text="${t.asset.inventoryCode}">PC-01</div>
+                                <div class="tabular" style="font-weight:600;" th:text="${t.asset.inventoryCode}">PC-01</div>
                                 <div class="muted" style="font-size:12px;" th:text="${t.asset.ipAddress}">10.10.2.14</div>
                             </div>
                             <span th:if="${t.asset == null}" class="muted">—</span>
                         </td>
-                        <td>
-                            <div class="row" style="gap:6px;">
+                        <td style="white-space:nowrap;">
+                            <div class="row" style="gap:5px;">
                                 <span class="badge" th:text="${t.lineLevel.name()}">L2</span>
                                 <span class="badge"
                                       th:classappend="${t.priority.name() == 'CRITICAL'} ? ' badge-bad' : (${t.priority.name() == 'HIGH'} ? ' badge-warn' : '')"
                                       th:text="${t.priority.displayName}">Средний</span>
                             </div>
                         </td>
-                        <td>
-                            <span class="badge"
-                                  th:classappend="${t.status.name() == 'CLOSED' or t.status.name() == 'RESOLVED'} ? ' badge-ok' : (${t.status.name() == 'ESCALATED'} ? ' badge-warn' : ' badge-info')"
-                                  th:text="${t.status.displayName}">Новая</span>
-                        </td>
-                        <td>
-                            <span th:if="${t.assignee != null}" th:text="${t.assignee.fullName}">Инженер</span>
+                        <td style="white-space:nowrap;">
+                            <span th:if="${t.assignee != null}" class="cb-person-cell">
+                                <span class="cb-av cb-av-sm" style="--h:181" th:text="${t.assignee.initials}">АП</span>
+                                <span th:text="${t.assignee.fullName}">Инженер</span>
+                            </span>
                             <span th:if="${t.assignee == null}" class="muted">Очередь</span>
                         </td>
                         <td class="tabular" style="white-space:nowrap;">
-                            <div th:text="${#temporals.format(t.slaDeadline, 'dd.MM HH:mm')}">27.12 18:00</div>
-                            <span th:if="${t.slaPaused}" class="badge badge-info" style="margin-top:4px;">Пауза SLA</span>
-                            <span th:if="${!t.slaPaused and t.slaBreached}" class="badge badge-bad" style="margin-top:4px;">Просрочен</span>
-                            <span th:if="${!t.slaPaused and !t.slaBreached and t.slaAtRisk}" class="badge badge-warn" style="margin-top:4px;">Риск SLA</span>
-                            <span th:if="${!t.slaPaused and !t.slaBreached and !t.slaAtRisk}" class="badge badge-ok" style="margin-top:4px;">В сроке</span>
+                            <div style="font-size:12.5px;" th:text="${#temporals.format(t.slaDeadline, 'dd.MM HH:mm')}">27.12 18:00</div>
+                            <span th:if="${t.slaPaused}" class="badge badge-info" style="margin-top:3px;font-size:11px;padding:2px 7px;">Пауза SLA</span>
+                            <span th:if="${!t.slaPaused and t.slaBreached}" class="badge badge-bad" style="margin-top:3px;font-size:11px;padding:2px 7px;">Просрочен</span>
+                            <span th:if="${!t.slaPaused and !t.slaBreached and t.slaAtRisk}" class="badge badge-warn" style="margin-top:3px;font-size:11px;padding:2px 7px;">Риск SLA</span>
+                            <span th:if="${!t.slaPaused and !t.slaBreached and !t.slaAtRisk}" class="badge badge-ok" style="margin-top:3px;font-size:11px;padding:2px 7px;">В сроке</span>
                         </td>
-                        <td class="tabular">
+                        <td style="white-space:nowrap;">
+                            <span class="cb-status-pill">
+                                <i class="cb-status-dot" th:classappend="' is-' + ${#strings.toLowerCase(t.status.name())}"></i>
+                                <span th:text="${t.status.displayName}">Новая</span>
+                            </span>
+                        </td>
+                        <td class="tabular" style="white-space:nowrap;">
                             <span th:if="${t.csatRating != null}" class="badge badge-ok" th:text="${t.csatRating} + '/5'">5/5</span>
                             <span th:if="${t.csatRating == null}" class="muted">—</span>
                         </td>
@@ -189,6 +211,8 @@
         </section>
     </main>
 </div>
+
+<dialog th:replace="~{fragments/layout :: ticketSheetModal}"></dialog>
 <div th:replace="~{fragments/layout :: themeScript}"></div>
 </body>
 </html>

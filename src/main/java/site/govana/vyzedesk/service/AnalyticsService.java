@@ -95,8 +95,59 @@ public class AnalyticsService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public ActivityBreakdownDto buildActivityBreakdown() {
+        List<Ticket> tickets = ticketRepo.findAll();
+        int[][] heatmap = new int[4][7];
+        int maxCell = 0;
+
+        for (Ticket t : tickets) {
+            if (t.getCreatedAt() == null) {
+                continue;
+            }
+            int dayIdx = t.getCreatedAt().getDayOfWeek().getValue() - 1; // Пн=0..Вс=6
+            int hour = t.getCreatedAt().getHour();
+            int partIdx = hour < 8 ? 0 : (hour < 12 ? 1 : (hour < 16 ? 2 : 3));
+            heatmap[partIdx][dayIdx]++;
+            if (heatmap[partIdx][dayIdx] > maxCell) {
+                maxCell = heatmap[partIdx][dayIdx];
+            }
+        }
+
+        long total = tickets.size();
+        Map<TicketCategory, Long> byCat = tickets.stream()
+                .filter(t -> t.getCategory() != null)
+                .collect(Collectors.groupingBy(Ticket::getCategory, Collectors.counting()));
+
+        List<CategoryShareDto> categories = byCat.entrySet().stream()
+                .sorted(Map.Entry.<TicketCategory, Long>comparingByValue().reversed())
+                .map(e -> new CategoryShareDto(
+                        e.getKey().getDisplayName(),
+                        e.getValue(),
+                        total == 0 ? 0 : (int) Math.round((e.getValue() * 100.0) / total)
+                ))
+                .toList();
+
+        return new ActivityBreakdownDto(heatmap, maxCell, categories, total);
+    }
+
     private double round1(double val) {
         return Math.round(val * 10.0) / 10.0;
+    }
+
+    public record ActivityBreakdownDto(
+            int[][] heatmap,
+            int heatmapMax,
+            List<CategoryShareDto> categories,
+            long totalForDonut
+    ) {
+    }
+
+    public record CategoryShareDto(
+            String label,
+            long count,
+            int percent
+    ) {
     }
 
     public record AnalyticsDashboardDto(

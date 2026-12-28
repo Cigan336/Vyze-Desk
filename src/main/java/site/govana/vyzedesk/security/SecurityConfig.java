@@ -29,6 +29,7 @@ public class SecurityConfig {
                     .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
                 .requestMatchers("/telegram-sim/**")
                     .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
+                .requestMatchers("/settings/team/**").hasRole("MANAGER")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

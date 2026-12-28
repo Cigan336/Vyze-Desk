@@ -18,7 +18,10 @@ import site.govana.vyzedesk.service.TicketChatService;
 import site.govana.vyzedesk.service.TicketWorkflowService;
 
 import java.security.Principal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/tickets")
@@ -55,14 +58,34 @@ public class TicketController {
     public String list(@RequestParam(required = false) TicketStatus status,
                        @RequestParam(required = false) LineLevel line,
                        @RequestParam(required = false) TicketPriority priority,
+                       @RequestParam(required = false) String q,
                        @RequestParam(required = false, defaultValue = "false") boolean mine,
                        Principal principal,
                        Model model) {
         UserAccount me = findUser(principal);
-        List<Ticket> tickets = (me != null && me.getRole() == Role.EMPLOYEE)
+        List<Ticket> baseTickets = (me != null && me.getRole() == Role.EMPLOYEE)
                 ? ticketRepo.findByRequesterOrderByCreatedAtDesc(me)
                 : ticketRepo.findAllByOrderByCreatedAtDesc();
 
+        Map<String, Long> statusCounts = new LinkedHashMap<>();
+        statusCounts.put("ALL", (long) baseTickets.size());
+        for (TicketStatus s : TicketStatus.values()) {
+            long count = baseTickets.stream().filter(t -> t.getStatus() == s).count();
+            statusCounts.put(s.name(), count);
+        }
+
+        long totalBaseCount = baseTickets.size();
+        long openBaseCount = baseTickets.stream().filter(t -> t.getStatus().isOpen()).count();
+        long inProgressCount = baseTickets.stream()
+                .filter(t -> t.getStatus() == TicketStatus.IN_PROGRESS
+                        || t.getStatus() == TicketStatus.WAITING_USER
+                        || t.getStatus() == TicketStatus.ESCALATED)
+                .count();
+        long proactiveBaseCount = baseTickets.stream()
+                .filter(t -> t.getSource() == TicketSource.PROACTIVE_MONITORING)
+                .count();
+
+        List<Ticket> tickets = baseTickets;
         if (status != null) {
             tickets = tickets.stream().filter(t -> t.getStatus() == status).toList();
         }
@@ -78,13 +101,18 @@ public class TicketController {
                             || (t.getRequester() != null && t.getRequester().getId().equals(me.getId())))
                     .toList();
         }
-
-        long openCount = tickets.stream().filter(t -> t.getStatus().isOpen()).count();
-        long proactiveCount = tickets.stream().filter(t -> t.getSource() == TicketSource.PROACTIVE_MONITORING).count();
+        if (q != null && !q.isBlank()) {
+            String needle = q.trim().toLowerCase(Locale.ROOT);
+            tickets = tickets.stream().filter(t -> matchesQuery(t, needle)).toList();
+        }
 
         model.addAttribute("tickets", tickets);
-        model.addAttribute("openCount", openCount);
-        model.addAttribute("proactiveCount", proactiveCount);
+        model.addAttribute("openCount", openBaseCount);
+        model.addAttribute("inProgressCount", inProgressCount);
+        model.addAttribute("proactiveCount", proactiveBaseCount);
+        model.addAttribute("totalBaseCount", totalBaseCount);
+        model.addAttribute("statusCounts", statusCounts);
+        model.addAttribute("searchQuery", q != null ? q : "");
         model.addAttribute("statuses", TicketStatus.values());
         model.addAttribute("lines", LineLevel.values());
         model.addAttribute("priorities", TicketPriority.values());
@@ -143,6 +171,32 @@ public class TicketController {
         return "tickets/detail";
     }
 
+    @GetMapping("/{id}/drawer")
+    public String drawer(@PathVariable Long id,
+                         @RequestParam(required = false, defaultValue = "tickets") String returnTo,
+                         Principal principal,
+                         Model model) {
+        UserAccount me = findUser(principal);
+        Ticket ticket = workflowService.getTicket(id);
+        enforceTicketAccess(ticket, me);
+        int stepIndex = switch (ticket.getStatus()) {
+            case NEW -> 0;
+            case IN_PROGRESS -> 1;
+            case WAITING_USER, ESCALATED -> 2;
+            case RESOLVED -> 3;
+            case CLOSED -> 4;
+        };
+        model.addAttribute("ticket", ticket);
+        model.addAttribute("events", eventRepo.findByTicketOrderByCreatedAtAsc(ticket));
+        model.addAttribute("chatMessages", chatService.getMessages(id, me));
+        model.addAttribute("canSendChat", chatService.canSendMessage(ticket, me));
+        model.addAttribute("attachments", attachmentService.getTicketOnlyAttachments(ticket));
+        model.addAttribute("chatAttachments", attachmentService.getChatAttachmentsMap(ticket));
+        model.addAttribute("stepIndex", stepIndex);
+        model.addAttribute("returnTo", returnTo);
+        return "fragments/ticket-drawer :: drawerContent";
+    }
+
     @GetMapping("/{id}/chat")
     public String chatMessages(@PathVariable Long id, Principal principal, Model model) {
         UserAccount me = findUser(principal);
@@ -189,20 +243,24 @@ public class TicketController {
     }
 
     @PostMapping("/{id}/take")
-    public String take(@PathVariable Long id, Principal principal, RedirectAttributes ra) {
+    public String take(@PathVariable Long id,
+                       @RequestParam(required = false) String returnTo,
+                       Principal principal,
+                       RedirectAttributes ra) {
         try {
             workflowService.takeInProgress(id, findUser(principal));
             ra.addFlashAttribute("success", "Заявка взята в работу.");
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/tickets/" + id;
+        return redirectAfterAction(id, returnTo);
     }
 
     @PostMapping("/{id}/comment")
     public String comment(@PathVariable Long id,
                           @RequestParam String text,
                           @RequestParam(required = false, defaultValue = "0") Integer minutesSpent,
+                          @RequestParam(required = false) String returnTo,
                           Principal principal,
                           RedirectAttributes ra) {
         try {
@@ -211,12 +269,13 @@ public class TicketController {
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/tickets/" + id;
+        return redirectAfterAction(id, returnTo);
     }
 
     @PostMapping("/{id}/escalate")
     public String escalate(@PathVariable Long id,
                            @RequestParam(required = false) String reason,
+                           @RequestParam(required = false) String returnTo,
                            Principal principal,
                            RedirectAttributes ra) {
         try {
@@ -226,12 +285,13 @@ public class TicketController {
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/tickets/" + id;
+        return redirectAfterAction(id, returnTo);
     }
 
     @PostMapping("/{id}/wait-user")
     public String waitUser(@PathVariable Long id,
                            @RequestParam(required = false) String question,
+                           @RequestParam(required = false) String returnTo,
                            Principal principal,
                            RedirectAttributes ra) {
         try {
@@ -240,13 +300,14 @@ public class TicketController {
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/tickets/" + id;
+        return redirectAfterAction(id, returnTo);
     }
 
     @PostMapping("/{id}/resolve")
     public String resolve(@PathVariable Long id,
                           @RequestParam(required = false) String note,
                           @RequestParam(required = false, defaultValue = "0") Integer minutesSpent,
+                          @RequestParam(required = false) String returnTo,
                           Principal principal,
                           RedirectAttributes ra) {
         try {
@@ -255,13 +316,14 @@ public class TicketController {
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
-        return "redirect:/tickets/" + id;
+        return redirectAfterAction(id, returnTo);
     }
 
     @PostMapping("/{id}/csat")
     public String csat(@PathVariable Long id,
                        @RequestParam int rating,
                        @RequestParam(required = false) String comment,
+                       @RequestParam(required = false) String returnTo,
                        Principal principal,
                        RedirectAttributes ra) {
         UserAccount me = findUser(principal);
@@ -273,7 +335,28 @@ public class TicketController {
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
+        return redirectAfterAction(id, returnTo);
+    }
+
+    private String redirectAfterAction(Long id, String returnTo) {
+        if ("tickets".equals(returnTo)) {
+            return "redirect:/tickets?open=" + id;
+        }
+        if ("workspace".equals(returnTo)) {
+            return "redirect:/workspace?open=" + id;
+        }
         return "redirect:/tickets/" + id;
+    }
+
+    private boolean matchesQuery(Ticket t, String needle) {
+        if (t.getTicketNumber() != null && t.getTicketNumber().toLowerCase(Locale.ROOT).contains(needle)) return true;
+        if (t.getTitle() != null && t.getTitle().toLowerCase(Locale.ROOT).contains(needle)) return true;
+        if (t.getDescription() != null && t.getDescription().toLowerCase(Locale.ROOT).contains(needle)) return true;
+        if (t.getAsset() != null && t.getAsset().getInventoryCode() != null
+                && t.getAsset().getInventoryCode().toLowerCase(Locale.ROOT).contains(needle)) return true;
+        if (t.getRequester() != null && t.getRequester().getFullName() != null
+                && t.getRequester().getFullName().toLowerCase(Locale.ROOT).contains(needle)) return true;
+        return false;
     }
 
     private void enforceTicketAccess(Ticket ticket, UserAccount me) {

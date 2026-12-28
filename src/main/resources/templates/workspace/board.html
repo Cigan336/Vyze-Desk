@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Workspace — Доска заявок')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('workspace')}"></header>
+
+    <main class="main-container" th:with="isEmployee=${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Workspace</h1>
+                <p class="muted">Канбан-доска этапов обработки заявок — нажмите на любую карточку, чтобы открыть её справа.</p>
+            </div>
+            <div class="row">
+                <a th:if="${isEmployee}" th:href="@{/tickets/new}" class="btn btn-primary">+ Создать заявку</a>
+            </div>
+        </div>
+
+        <div class="gd-panel cb-ws-head">
+            <div class="cb-seg" role="group" aria-label="Режим отображения" th:if="${!isEmployee}" style="max-width:280px;">
+                <a th:href="@{/workspace}" class="cb-seg-btn cb-seg-link" th:attr="aria-pressed=${!mineOnly}">Все заявки</a>
+                <a th:href="@{/workspace(mine=true)}" class="cb-seg-btn cb-seg-link" th:attr="aria-pressed=${mineOnly}">Только мои</a>
+            </div>
+            <div class="row" style="margin-left:auto;gap:14px;">
+                <div class="cb-ws-progress">
+                    <svg width="40" height="40" viewBox="0 0 44 44" style="transform:rotate(-90deg)">
+                        <circle cx="22" cy="22" r="17" fill="none" stroke="var(--cb-well)" stroke-width="5"/>
+                        <circle cx="22" cy="22" r="17" fill="none" stroke="var(--cb-c3)" stroke-width="5" stroke-linecap="round"
+                                stroke-dasharray="106.8"
+                                th:style="|stroke-dashoffset:${106.8 - (106.8 * donePercent / 100)}|"/>
+                    </svg>
+                    <div>
+                        <b class="tabular" th:text="${donePercent} + '%'">0%</b>
+                        <div class="muted" style="font-size:11.5px;" th:text="'завершено ' + ${doneCount} + ' из ' + ${totalCount}">0 из 0</div>
+                    </div>
+                </div>
+                <a th:href="@{/tickets}" class="btn btn-sm">К таблице</a>
+            </div>
+        </div>
+
+        <div class="cb-kanban-grid">
+            <!-- Column 1: New -->
+            <section class="cb-kanban-col">
+                <header class="cb-kanban-head">
+                    <i class="cb-status-dot is-new"></i>
+                    <h2>Новые</h2>
+                    <span class="cb-tab-badge tabular" th:text="${#lists.size(colNew)}">0</span>
+                </header>
+                <div class="cb-kanban-list">
+                    <button type="button" class="cb-kanban-card" th:each="t : ${colNew}"
+                            th:attr="data-open-ticket=${t.id}, data-return-to='workspace'">
+                        <div class="cb-kc-top">
+                            <span class="tabular cb-kc-num" th:text="${t.ticketNumber}">VYZE-0001</span>
+                            <span class="badge" th:classappend="${t.priority.name() == 'CRITICAL'} ? ' badge-bad' : (${t.priority.name() == 'HIGH'} ? ' badge-warn' : '')"
+                                  th:text="${t.priority.displayName}">Средний</span>
+                        </div>
+                        <div class="cb-kc-title" th:text="${t.title}">Тема</div>
+                        <div class="cb-kc-foot">
+                            <span class="muted tabular" style="font-size:11.5px;" th:text="${t.asset != null ? t.asset.inventoryCode : t.category.displayName}">PC-01</span>
+                            <span class="cb-av cb-av-sm" style="--h:206" th:if="${t.assignee != null}" th:text="${t.assignee.initials}">АП</span>
+                        </div>
+                    </button>
+                    <div th:if="${#lists.isEmpty(colNew)}" class="cb-kanban-empty">Пусто</div>
+                </div>
+            </section>
+
+            <!-- Column 2: In Progress -->
+            <section class="cb-kanban-col">
+                <header class="cb-kanban-head">
+                    <i class="cb-status-dot is-in_progress"></i>
+                    <h2>В работе</h2>
+                    <span class="cb-tab-badge tabular" th:text="${#lists.size(colInProgress)}">0</span>
+                </header>
+                <div class="cb-kanban-list">
+                    <button type="button" class="cb-kanban-card" th:each="t : ${colInProgress}"
+                            th:attr="data-open-ticket=${t.id}, data-return-to='workspace'">
+                        <div class="cb-kc-top">
+                            <span class="tabular cb-kc-num" th:text="${t.ticketNumber}">VYZE-0002</span>
+                            <span class="badge" th:text="${t.lineLevel.name()}">L2</span>
+                        </div>
+                        <div class="cb-kc-title" th:text="${t.title}">Тема</div>
+                        <div class="cb-kc-foot">
+                            <span class="muted tabular" style="font-size:11.5px;" th:text="${t.asset != null ? t.asset.inventoryCode : t.category.displayName}">PC-01</span>
+                            <span class="cb-av cb-av-sm" style="--h:162" th:if="${t.assignee != null}" th:text="${t.assignee.initials}">АП</span>
+                        </div>
+                    </button>
+                    <div th:if="${#lists.isEmpty(colInProgress)}" class="cb-kanban-empty">Пусто</div>
+                </div>
+            </section>
+
+            <!-- Column 3: Waiting / Escalated -->
+            <section class="cb-kanban-col">
+                <header class="cb-kanban-head">
+                    <i class="cb-status-dot is-escalated"></i>
+                    <h2>Ожидание / L3</h2>
+                    <span class="cb-tab-badge tabular" th:text="${#lists.size(colAttention)}">0</span>
+                </header>
+                <div class="cb-kanban-list">
+                    <button type="button" class="cb-kanban-card" th:each="t : ${colAttention}"
+                            th:attr="data-open-ticket=${t.id}, data-return-to='workspace'">
+                        <div class="cb-kc-top">
+                            <span class="tabular cb-kc-num" th:text="${t.ticketNumber}">VYZE-0003</span>
+                            <span class="badge badge-warn" th:text="${t.status.displayName}">Эскалация</span>
+                        </div>
+                        <div class="cb-kc-title" th:text="${t.title}">Тема</div>
+                        <div class="cb-kc-foot">
+                            <span class="muted tabular" style="font-size:11.5px;" th:text="${t.asset != null ? t.asset.inventoryCode : t.category.displayName}">PC-01</span>
+                            <span class="cb-av cb-av-sm" style="--h:18" th:if="${t.assignee != null}" th:text="${t.assignee.initials}">СК</span>
+                        </div>
+                    </button>
+                    <div th:if="${#lists.isEmpty(colAttention)}" class="cb-kanban-empty">Пусто</div>
+                </div>
+            </section>
+
+            <!-- Column 4: Resolved / Closed -->
+            <section class="cb-kanban-col">
+                <header class="cb-kanban-head">
+                    <i class="cb-status-dot is-resolved"></i>
+                    <h2>Решены / Закрыты</h2>
+                    <span class="cb-tab-badge tabular" th:text="${#lists.size(colDone)}">0</span>
+                </header>
+                <div class="cb-kanban-list">
+                    <button type="button" class="cb-kanban-card" th:each="t : ${colDone}"
+                            th:attr="data-open-ticket=${t.id}, data-return-to='workspace'">
+                        <div class="cb-kc-top">
+                            <span class="tabular cb-kc-num" th:text="${t.ticketNumber}">VYZE-0004</span>
+                            <span th:if="${t.csatRating != null}" class="badge badge-ok tabular" th:text="${t.csatRating} + '/5'">5/5</span>
+                            <span th:if="${t.csatRating == null}" class="badge badge-ok" th:text="${t.status.displayName}">Решена</span>
+                        </div>
+                        <div class="cb-kc-title" th:text="${t.title}">Тема</div>
+                        <div class="cb-kc-foot">
+                            <span class="muted tabular" style="font-size:11.5px;" th:text="${t.asset != null ? t.asset.inventoryCode : t.category.displayName}">PC-01</span>
+                            <span class="cb-av cb-av-sm" style="--h:120" th:if="${t.assignee != null}" th:text="${t.assignee.initials}">АП</span>
+                        </div>
+                    </button>
+                    <div th:if="${#lists.isEmpty(colDone)}" class="cb-kanban-empty">Пусто</div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<dialog th:replace="~{fragments/layout :: ticketSheetModal}"></dialog>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

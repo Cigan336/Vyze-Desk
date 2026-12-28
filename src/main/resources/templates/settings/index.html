@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Настройки')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('settings')}"></header>
+
+    <main class="main-container" style="max-width:1120px;"
+          th:with="isManager=${currentUser != null and currentUser.role.name() == 'MANAGER'}">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Настройки</h1>
+                <p class="muted">Профиль, внешний вид (тема и 4 палитры), команда и предпочтения уведомлений.</p>
+            </div>
+        </div>
+
+        <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <!-- Capsule section tabs -->
+        <div class="cb-tab-scroller" style="margin-bottom:18px;">
+            <a th:href="@{/settings(tab='profile')}" class="cb-status-tab" th:classappend="${activeSettingsTab == 'profile'} ? ' is-active' : ''">Профиль и стиль</a>
+            <a th:href="@{/settings(tab='team')}" class="cb-status-tab" th:classappend="${activeSettingsTab == 'team'} ? ' is-active' : ''">
+                Команда <span class="cb-tab-badge tabular" th:text="${#lists.size(allUsers)}">6</span>
+            </a>
+            <a th:href="@{/settings(tab='notifications')}" class="cb-status-tab" th:classappend="${activeSettingsTab == 'notifications'} ? ' is-active' : ''">Уведомления</a>
+        </div>
+
+        <!-- TAB: PROFILE & APPEARANCE -->
+        <div th:if="${activeSettingsTab == 'profile'}" class="stack-lg">
+            <section class="gd-panel" th:if="${currentUser != null}">
+                <h2 class="panel-title">Ваш профиль</h2>
+                <p class="muted" style="margin-bottom:16px;font-size:13px;">Отображается в заявках, чатах и журнале диагностики.</p>
+
+                <div class="row" style="margin-bottom:18px;gap:14px;">
+                    <span class="cb-av cb-av-xl" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
+                    <div>
+                        <div style="font-size:17px;font-weight:700;" th:text="${currentUser.fullName}">Пользователь</div>
+                        <div class="muted" style="font-size:13px;" th:text="${currentUser.role.displayName} + ' · ' + ${currentUser.department}">Роль · Отдел</div>
+                    </div>
+                </div>
+
+                <form th:action="@{/settings/profile}" method="post" class="stack-md">
+                    <div class="form-grid-2">
+                        <div class="field">
+                            <label for="fullName">Полное имя (Full name)</label>
+                            <input class="gd-input" id="fullName" name="fullName" th:value="${currentUser.fullName}" required>
+                        </div>
+                        <div class="field">
+                            <label for="email">Email</label>
+                            <input class="gd-input" id="email" type="email" name="email" th:value="${currentUser.effectiveEmail}" placeholder="name@vyze.local">
+                        </div>
+                        <div class="field">
+                            <label for="department">Отдел</label>
+                            <input class="gd-input" id="department" name="department" th:value="${currentUser.department}">
+                        </div>
+                        <div class="field">
+                            <label for="roleReadonly">Роль</label>
+                            <input class="gd-input" id="roleReadonly" th:value="${currentUser.role.displayName}" readonly>
+                        </div>
+                        <div class="field">
+                            <label for="telegramChatId">Telegram Chat ID</label>
+                            <input class="gd-input" id="telegramChatId" name="telegramChatId" th:value="${currentUser.telegramChatId}" placeholder="123456789 (необязательно)">
+                        </div>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Сохранить профиль</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="gd-panel">
+                <h2 class="panel-title">Внешний вид (Appearance)</h2>
+                <p class="muted" style="margin-bottom:16px;font-size:13px;">Применяется мгновенно и сохраняется на этом устройстве.</p>
+
+                <div class="cb-setting-row">
+                    <div>
+                        <b>Стиль интерфейса</b>
+                        <div class="muted" style="font-size:12.5px;">Новый Corbel или классический строгий Graphite v1.</div>
+                    </div>
+                    <div class="cb-seg" role="group" aria-label="Стиль" style="min-width:210px;">
+                        <button type="button" class="cb-seg-btn" data-set-skin="corbel" aria-pressed="true" onclick="setSkin('corbel', this)">Corbel</button>
+                        <button type="button" class="cb-seg-btn" data-set-skin="graphite" aria-pressed="false" onclick="setSkin('graphite', this)">Graphite</button>
+                    </div>
+                </div>
+
+                <div class="cb-setting-row">
+                    <div>
+                        <b>Тема</b>
+                        <div class="muted" style="font-size:12.5px;">Тёмная тема комфортнее вечером и в серверной.</div>
+                    </div>
+                    <div class="cb-seg" role="group" aria-label="Тема" style="min-width:210px;">
+                        <button type="button" class="cb-seg-btn" data-set-theme="light" aria-pressed="true" onclick="setTheme('light', this)">Светлая</button>
+                        <button type="button" class="cb-seg-btn" data-set-theme="dark" aria-pressed="false" onclick="setTheme('dark', this)">Тёмная</button>
+                    </div>
+                </div>
+
+                <div class="cb-setting-row" style="border-bottom:0;padding-bottom:0;flex-wrap:wrap;">
+                    <div>
+                        <b>Цвет (Color palette)</b>
+                        <div class="muted" style="font-size:12.5px;">4 готовых палитры Corbel — статусы SLA сохраняют смысл в каждой.</div>
+                    </div>
+                    <div class="cb-pal-grid cb-pal-grid-wide" role="group" aria-label="Палитра">
+                        <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="true" onclick="setPalette('pastel')">
+                            <span class="cb-swatch-grid" aria-hidden="true">
+                                <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
+                                <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
+                            </span>
+                            <span>Pastel</span>
+                        </button>
+                        <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="false" onclick="setPalette('mono')">
+                            <span class="cb-swatch-grid" aria-hidden="true">
+                                <i style="background:#121212"></i><i style="background:#ffffff"></i>
+                                <i style="background:#e2e2de"></i><i style="background:#a6a6a1"></i>
+                            </span>
+                            <span>Mono</span>
+                        </button>
+                        <button type="button" class="cb-pal-opt" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
+                            <span class="cb-swatch-grid" aria-hidden="true">
+                                <i style="background:#173f5f"></i><i style="background:#9fcbef"></i>
+                                <i style="background:#9fdce0"></i><i style="background:#8fc6d6"></i>
+                            </span>
+                            <span>Ocean</span>
+                        </button>
+                        <button type="button" class="cb-pal-opt" data-set-palette="sage" aria-pressed="false" onclick="setPalette('sage')">
+                            <span class="cb-swatch-grid" aria-hidden="true">
+                                <i style="background:#234a3a"></i><i style="background:#bfe0c4"></i>
+                                <i style="background:#ece2a8"></i><i style="background:#e9c9a7"></i>
+                            </span>
+                            <span>Sage</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB: TEAM -->
+        <div th:if="${activeSettingsTab == 'team'}" class="stack-lg">
+            <section class="gd-panel">
+                <div class="row-between" style="margin-bottom:12px;">
+                    <div>
+                        <h2 class="panel-title" style="margin:0;">Команда Vyze Desk</h2>
+                        <p class="muted" style="font-size:13px;" th:text="${#lists.size(allUsers)} + ' участников в системе'">6 участников</p>
+                    </div>
+                </div>
+
+                <div class="cb-team-bar" aria-hidden="true">
+                    <span th:style="|width:${#lists.size(allUsers) * 10 > 100 ? 100 : #lists.size(allUsers) * 10}%|"></span>
+                </div>
+
+                <form th:if="${isManager}" th:action="@{/settings/team/add}" method="post" class="cb-invite-form">
+                    <input class="gd-input" name="username" placeholder="Логин (напр. orlov)" required>
+                    <input class="gd-input" name="fullName" placeholder="Полное имя" required>
+                    <input class="gd-input" type="email" name="email" placeholder="email@vyze.local">
+                    <select class="gd-input" name="role">
+                        <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.displayName}"></option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">+ Добавить</button>
+                </form>
+
+                <div class="cb-team-list">
+                    <div class="cb-team-row" th:each="u, stat : ${allUsers}">
+                        <span class="cb-av cb-av-md" th:style="|--h:${(stat.index * 47) % 360}|" th:text="${u.initials}">ЕВ</span>
+                        <div style="min-width:0;flex:1;">
+                            <div style="font-weight:600;">
+                                <span th:text="${u.fullName}">Имя</span>
+                                <span class="badge" th:if="${currentUser != null and u.id == currentUser.id}" style="margin-left:6px;font-size:11px;">Вы</span>
+                            </div>
+                            <div class="muted" style="font-size:12px;" th:text="${u.effectiveEmail} + ' · ' + ${u.department}">email · отдел</div>
+                        </div>
+
+                        <div th:if="${!isManager or (currentUser != null and u.id == currentUser.id)}" class="badge" th:text="${u.role.displayName}">Роль</div>
+
+                        <form th:if="${isManager and (currentUser == null or u.id != currentUser.id)}"
+                              th:action="@{/settings/team/{id}/role(id=${u.id})}" method="post" class="row" style="gap:6px;">
+                            <select class="gd-input" name="role" style="height:34px;min-height:34px;padding:4px 10px;width:auto;">
+                                <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.displayName}" th:selected="${u.role == r}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-sm">ОК</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB: NOTIFICATIONS -->
+        <div th:if="${activeSettingsTab == 'notifications'}" class="stack-lg">
+            <section class="gd-panel">
+                <h2 class="panel-title">Настройки уведомлений</h2>
+                <p class="muted" style="margin-bottom:14px;font-size:13px;">Сохраняются локально в браузере и управляют отображением алертов.</p>
+
+                <div class="cb-setting-row">
+                    <div>
+                        <b>Новые заявки и назначения</b>
+                        <div class="muted" style="font-size:12.5px;">Отображать индикатор новых тикетов в левом доке и колокольчике.</div>
+                    </div>
+                    <button type="button" class="cb-switch" role="switch" aria-checked="true" data-notif-pref="tickets" onclick="toggleNotifPref(this)"><span></span></button>
+                </div>
+
+                <div class="cb-setting-row">
+                    <div>
+                        <b>Сообщения в чате</b>
+                        <div class="muted" style="font-size:12.5px;">Подсвечивать ответы сотрудника или специалиста в открытой панели.</div>
+                    </div>
+                    <button type="button" class="cb-switch" role="switch" aria-checked="true" data-notif-pref="chat" onclick="toggleNotifPref(this)"><span></span></button>
+                </div>
+
+                <div class="cb-setting-row">
+                    <div>
+                        <b>Критические сбои CMDB</b>
+                        <div class="muted" style="font-size:12.5px;">Мгновенные оповещения о недоступности серверов и сетевых узлов.</div>
+                    </div>
+                    <button type="button" class="cb-switch" role="switch" aria-checked="true" data-notif-pref="outages" onclick="toggleNotifPref(this)"><span></span></button>
+                </div>
+
+                <div class="cb-setting-row" style="border-bottom:0;padding-bottom:0;">
+                    <div>
+                        <b>Еженедельная сводка SLA</b>
+                        <div class="muted" style="font-size:12.5px;">Отчёт по срокам выполнения и среднему CSAT для руководителя.</div>
+                    </div>
+                    <button type="button" class="cb-switch" role="switch" aria-checked="false" data-notif-pref="weekly" onclick="toggleNotifPref(this)"><span></span></button>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

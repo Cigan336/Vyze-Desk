@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}" href="/images/favicon.svg">
     <script>
         (function () {
             try {
@@ -39,7 +40,34 @@
 
     <!-- Corbel floating dock (left vertical on desktop, bottom bar on mobile) -->
     <div class="cb-dock-wrap cb-only">
-        <nav class="cb-dock" aria-label="Инструменты и оформление">
+        <nav class="cb-dock" aria-label="Рабочая область и инструменты">
+            <a th:href="@{/workspace}" class="cb-dock-btn"
+               th:attr="aria-current=${activeTab == 'workspace'} ? 'page' : null"
+               aria-label="Workspace (Доска)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="6" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="16" y="3" width="5" height="15" rx="1.5"/>
+                </svg>
+                <span class="cb-tipr">Workspace</span>
+            </a>
+
+            <a th:href="@{/settings}" class="cb-dock-btn"
+               th:attr="aria-current=${activeTab == 'settings'} ? 'page' : null"
+               aria-label="Настройки">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+                <span class="cb-tipr">Настройки</span>
+            </a>
+
+            <a th:href="@{/kb}" class="cb-dock-btn"
+               th:attr="aria-current=${activeTab == 'kb'} ? 'page' : null"
+               aria-label="Help center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
+                </svg>
+                <span class="cb-tipr">Help center</span>
+            </a>
+
             <!-- Mobile quick links -->
             <a th:href="@{/tickets}" class="cb-dock-btn cb-dock-mobile-only"
                th:attr="aria-current=${activeTab == 'tickets'} ? 'page' : null"
@@ -52,72 +80,75 @@
                       th:text="${globalOpenTicketsCount}">0</span>
             </a>
 
-            <a th:href="@{/kb}" class="cb-dock-btn cb-dock-mobile-only"
-               th:attr="aria-current=${activeTab == 'kb'} ? 'page' : null"
-               aria-label="База знаний">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                </svg>
-            </a>
+            <span class="cb-dock-sep" aria-hidden="true"></span>
 
-            <a th:if="${currentUser != null and currentUser.role.staff}"
-               th:href="@{/cmdb}" class="cb-dock-btn cb-dock-mobile-only"
-               th:attr="aria-current=${activeTab == 'cmdb'} ? 'page' : null"
-               aria-label="CMDB">
+            <!-- Notifications popover trigger -->
+            <button type="button" class="cb-dock-btn" popovertarget="cb-notif-popover" aria-label="Уведомления">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/>
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
                 </svg>
-            </a>
-
-            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}"
-               th:href="@{/analytics}" class="cb-dock-btn cb-dock-mobile-only"
-               th:attr="aria-current=${activeTab == 'analytics'} ? 'page' : null"
-               aria-label="Аналитика">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 3v18h18"/><path d="M8 17v-5M13 17V9M18 17v-8"/>
-                </svg>
-            </a>
-
-            <span class="cb-dock-sep cb-dock-mobile-only" aria-hidden="true"></span>
-
-            <!-- Style & palette popover trigger -->
-            <button type="button" class="cb-dock-btn" popovertarget="cb-style-popover" aria-label="Палитра и стиль">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
-                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
-                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
-                </svg>
-                <span class="cb-tipr">Палитра и стиль</span>
+                <span class="cb-notif-dot" id="cb-notif-dot"
+                      th:if="${recentNotifications != null and !#lists.isEmpty(recentNotifications)}"
+                      th:attr="data-latest=${recentNotifications[0].id}"
+                      aria-hidden="true"></span>
+                <span class="cb-tipr">Уведомления</span>
             </button>
 
             <!-- Light / Dark theme toggle -->
-            <button type="button" class="cb-dock-btn" onclick="toggleTheme(this)" aria-label="Переключить светлую или тёмную тему">
+            <button type="button" class="cb-dock-btn" onclick="toggleTheme(this)" aria-label="Переключить тему">
                 <svg class="cb-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
                 </svg>
                 <svg class="cb-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
                 </svg>
-                <span class="cb-tipr">Сменить тему</span>
+                <span class="cb-tipr">Тема</span>
             </button>
 
-            <span class="cb-dock-sep" aria-hidden="true"></span>
-
-            <!-- 1-click skin switch Corbel <-> Graphite -->
-            <button type="button" class="cb-dock-btn" onclick="toggleSkin(null, this)" aria-label="Переключить стиль Corbel / Graphite">
+            <!-- Quick palette & style popover -->
+            <button type="button" class="cb-dock-btn" popovertarget="cb-style-popover" aria-label="Палитра и стиль">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                 </svg>
-                <span class="cb-tipr">Стиль <span class="cb-skin-toggle-label">Graphite</span></span>
+                <span class="cb-tipr">Палитра / Graphite</span>
             </button>
         </nav>
     </div>
 
+    <!-- Notifications Popover -->
+    <div id="cb-notif-popover" popover="auto" class="cb-only cb-popover-panel" aria-label="Уведомления">
+        <div class="cb-pop-head">
+            <span class="cb-pop-title">Уведомления</span>
+            <button type="button" class="cb-link-btn" onclick="markNotificationsRead()">Прочитано</button>
+        </div>
+        <div class="cb-notif-list">
+            <div th:if="${recentNotifications == null or #lists.isEmpty(recentNotifications)}" class="muted" style="padding:18px 8px;text-align:center;font-size:13px;">
+                Новых событий пока нет.
+            </div>
+            <a th:each="n : ${recentNotifications}"
+               th:href="@{/tickets/{id}(id=${n.ticket.id})}"
+               class="cb-notif-item">
+                <span class="cb-notif-ico" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/>
+                    </svg>
+                </span>
+                <span class="cb-notif-body">
+                    <b th:text="${n.ticket.ticketNumber} + ' · ' + ${n.eventType.displayName}">Событие</b>
+                    <span class="cb-notif-text" th:text="${n.message}">Текст события</span>
+                    <small class="muted tabular" th:text="${#temporals.format(n.createdAt, 'dd.MM HH:mm')} + (${n.author != null} ? ' · ' + ${n.author.fullName} : ' · Система')">28.12 14:00</small>
+                </span>
+            </a>
+        </div>
+    </div>
+
     <!-- Popover for palette, theme, and skin -->
-    <div id="cb-style-popover" popover="auto" class="cb-only" role="dialog" aria-label="Оформление интерфейса">
+    <div id="cb-style-popover" popover="auto" class="cb-only cb-popover-panel" aria-label="Оформление интерфейса">
         <div class="cb-pop-head">
             <span class="cb-pop-title">Оформление Vyze Desk</span>
-            <button type="button" class="cb-pop-close" onclick="closeStylePopover()" aria-label="Закрыть">
+            <button type="button" class="cb-pop-close" onclick="closePopoverById('cb-style-popover')" aria-label="Закрыть">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
                     <path d="M18 6 6 18M6 6l12 12"/>
                 </svg>
@@ -175,6 +206,28 @@
         </div>
     </div>
 
+    <!-- User Account Popover (Corbel) -->
+    <div id="cb-user-popover" popover="auto" class="cb-only cb-popover-panel cb-user-popover" th:if="${currentUser != null}" aria-label="Профиль пользователя">
+        <div class="cb-user-pop-head">
+            <span class="cb-av cb-av-lg" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
+            <div style="min-width:0;">
+                <div style="font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" th:text="${currentUser.fullName}">Пользователь</div>
+                <div class="muted" style="font-size:12px;" th:text="${currentUser.role.displayName}">Роль</div>
+                <div class="muted" style="font-size:11.5px;word-break:break-all;" th:text="${currentUser.effectiveEmail}">email</div>
+            </div>
+        </div>
+        <div class="cb-user-pop-links">
+            <a th:href="@{/settings}" class="cb-menu-item">Настройки профиля и темы</a>
+            <a th:href="@{/workspace}" class="cb-menu-item">Рабочая доска (Workspace)</a>
+            <button type="button" class="cb-menu-item" onclick="closePopoverById('cb-user-popover'); toggleSkin(null, this);">
+                Переключить на <span class="cb-skin-toggle-label">Graphite</span>
+            </button>
+            <form th:action="@{/logout}" method="post" style="margin:0;">
+                <button type="submit" class="cb-menu-item cb-menu-danger">Выйти из системы</button>
+            </form>
+        </div>
+    </div>
+
     <div class="topbar-inner">
         <a th:href="@{/tickets}" class="brand">
             <span class="brand-mark" aria-hidden="true">
@@ -211,35 +264,51 @@
         </nav>
 
         <div class="topbar-right">
-            <!-- Corbel live pill -->
+            <!-- Live node status pill (visible to everyone: employees, engineers, manager) -->
             <div class="cb-live-pill cb-only"
-                 th:if="${currentUser != null and currentUser.role.staff}"
+                 th:if="${currentUser != null}"
                  th:classappend="${activeOutages != null and !#lists.isEmpty(activeOutages)} ? ' is-alert' : ''"
-                 title="Статус отслеживаемых узлов CMDB">
+                 title="Статус инфраструктуры и участников в системе">
                 <span class="cb-ping" aria-hidden="true"></span>
-                <span class="tabular" th:text="${monitoredUpCount} + '/' + ${monitoredTotalCount}">4/4</span>
+                <span class="tabular" th:text="${monitoredUpCount} + '/' + ${monitoredTotalCount}">5/5</span>
                 <span class="cb-live-text">узлов онлайн</span>
             </div>
-            <div class="cb-live-pill cb-only" th:if="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}">
-                <span class="cb-ping" aria-hidden="true"></span>
-                <span class="cb-live-text">Поддержка онлайн</span>
+
+            <!-- Team avatar stack (Corbel top-right) -->
+            <div class="cb-team-stack cb-only" th:if="${teamUsers != null and !#lists.isEmpty(teamUsers)}"
+                 th:attr="aria-label='Команда в системе: ' + ${#lists.size(teamUsers)} + ' чел.'"
+                 th:title="'В системе ' + ${#lists.size(teamUsers)} + ' чел.'">
+                <span class="cb-av cb-av-ring"
+                      th:each="u, stat : ${teamUsers}"
+                      th:if="${stat.index < 3}"
+                      th:style="|--h:${stat.index == 0 ? 206 : (stat.index == 1 ? 162 : 18)}|"
+                      th:title="${u.fullName} + ' — ' + ${u.role.displayName}"
+                      th:text="${u.initials}">АП</span>
+                <span class="cb-team-more"
+                      th:if="${#lists.size(teamUsers) > 3}"
+                      th:text="'+' + (${#lists.size(teamUsers)} - 3)">+3</span>
             </div>
 
-            <!-- Graphite-only quick switchers -->
+            <!-- Current user avatar trigger (Corbel) -->
+            <button type="button" class="cb-avatar-btn cb-only" popovertarget="cb-user-popover"
+                    th:if="${currentUser != null}"
+                    th:title="${currentUser.fullName} + ' (' + ${currentUser.role.displayName} + ')'"
+                    aria-label="Меню пользователя">
+                <span class="cb-av cb-av-md" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
+            </button>
+
+            <!-- Graphite-only controls -->
             <button type="button" class="btn btn-ghost btn-sm gr-only gr-skin-btn" onclick="toggleSkin('corbel', this)">
                 Стиль Corbel
             </button>
             <button type="button" class="btn btn-ghost btn-sm gr-only" onclick="toggleTheme(this)" aria-label="Переключить тему">
                 <span class="theme-label">Светлая</span>
             </button>
-
-            <div class="user-pill" th:if="${currentUser != null}">
-                <span class="cb-av cb-only" style="--h:206" aria-hidden="true"
-                      th:text="${#strings.substring(currentUser.fullName, 0, 1)}">U</span>
+            <div class="user-pill gr-only" th:if="${currentUser != null}">
                 <span th:text="${currentUser.fullName}">Пользователь</span>
                 <span class="user-role" th:text="${currentUser.role.displayName}">Роль</span>
             </div>
-            <form th:action="@{/logout}" method="post" style="margin:0;">
+            <form th:action="@{/logout}" method="post" class="gr-only" style="margin:0;">
                 <button type="submit" class="btn btn-ghost btn-sm">Выход</button>
             </form>
         </div>
@@ -256,6 +325,15 @@
         </div>
     </div>
 </header>
+
+<!-- Native modal side sheet for tickets (shared by /tickets and /workspace) -->
+<dialog id="cb-ticket-sheet" class="cb-sheet" closedby="any" aria-labelledby="cb-sheet-title" th:fragment="ticketSheetModal">
+    <div id="cb-ticket-sheet-content" class="cb-sheet-inner">
+        <div class="cb-sheet-loading">
+            <h1 id="cb-sheet-title" style="font-size:18px;margin:0;">Загрузка заявки…</h1>
+        </div>
+    </div>
+</dialog>
 
 <div th:fragment="themeScript">
     <script th:src="@{/js/vyze-theme.js}" src="/js/vyze-theme.js"></script>

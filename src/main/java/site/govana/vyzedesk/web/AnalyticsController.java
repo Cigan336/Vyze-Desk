@@ -24,6 +24,7 @@ public class AnalyticsController {
     @GetMapping("/analytics")
     public String dashboard(Model model) {
         model.addAttribute("dashboard", analyticsService.buildDashboard());
+        model.addAttribute("activity", analyticsService.buildActivityBreakdown());
         return "analytics/dashboard";
     }
 

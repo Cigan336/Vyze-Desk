@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="drawerContent" class="cb-sheet-inner"
+     th:with="isStaff=${currentUser != null and currentUser.role.staff}, isEmployee=${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}">
+
+    <!-- Sheet header -->
+    <div class="cb-sheet-head">
+        <div>
+            <h1 id="cb-sheet-title" class="cb-sheet-title tabular" th:text="'Заявка ' + ${ticket.ticketNumber}">Заявка VYZE-0001</h1>
+            <div class="cb-sheet-meta">
+                <span class="cb-status-pill">
+                    <i class="cb-status-dot" th:classappend="' is-' + ${#strings.toLowerCase(ticket.status.name())}"></i>
+                    <span th:text="${ticket.status.displayName}">Статус</span>
+                </span>
+                <span class="tabular" th:text="${#temporals.format(ticket.createdAt, 'dd.MM HH:mm')}">28.12 14:20</span>
+                <span class="badge" th:text="${ticket.lineLevel.name()}">L2</span>
+                <span th:if="${ticket.source.name() == 'PROACTIVE_MONITORING'}" class="badge badge-bad">Мониторинг</span>
+            </div>
+        </div>
+        <div class="cb-sheet-head-actions">
+            <a th:href="@{/tickets/{id}(id=${ticket.id})}" class="cb-icon-circle" title="Открыть полную страницу" aria-label="Открыть полную страницу">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                </svg>
+            </a>
+            <button type="button" class="cb-icon-circle" onclick="closeTicketSheet()" aria-label="Закрыть панель">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Scrollable body -->
+    <div class="cb-sheet-body">
+        <!-- 5-step progress stepper like Corbel Order sheet -->
+        <ol class="cb-stepper" aria-label="Этап обработки заявки">
+            <span class="cb-stepper-track" aria-hidden="true">
+                <i class="cb-stepper-fill" th:style="|width:${stepIndex * 25}%|"></i>
+            </span>
+            <li th:class="${stepIndex >= 0 ? 'is-done' : ''}" th:classappend="${stepIndex == 0 ? ' is-current' : ''}">
+                <span class="cb-step-dot">
+                    <svg th:if="${stepIndex >= 0}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span class="cb-step-label">Новая</span>
+            </li>
+            <li th:class="${stepIndex >= 1 ? 'is-done' : ''}" th:classappend="${stepIndex == 1 ? ' is-current' : ''}">
+                <span class="cb-step-dot">
+                    <svg th:if="${stepIndex >= 1}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span th:if="${stepIndex < 1}">2</span>
+                </span>
+                <span class="cb-step-label">В работе</span>
+            </li>
+            <li th:class="${stepIndex >= 2 ? 'is-done' : ''}" th:classappend="${stepIndex == 2 ? ' is-current' : ''}">
+                <span class="cb-step-dot">
+                    <svg th:if="${stepIndex >= 2}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span th:if="${stepIndex < 2}">3</span>
+                </span>
+                <span class="cb-step-label" th:text="${ticket.status.name() == 'WAITING_USER'} ? 'Ожидание' : (${ticket.status.name() == 'ESCALATED'} ? 'Эскалация' : 'Диагностика')">Диагностика</span>
+            </li>
+            <li th:class="${stepIndex >= 3 ? 'is-done' : ''}" th:classappend="${stepIndex == 3 ? ' is-current' : ''}">
+                <span class="cb-step-dot">
+                    <svg th:if="${stepIndex >= 3}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span th:if="${stepIndex < 3}">4</span>
+                </span>
+                <span class="cb-step-label">Решена</span>
+            </li>
+            <li th:class="${stepIndex >= 4 ? 'is-done' : ''}" th:classappend="${stepIndex == 4 ? ' is-current' : ''}">
+                <span class="cb-step-dot">
+                    <svg th:if="${stepIndex >= 4}" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span th:if="${stepIndex < 4}">5</span>
+                </span>
+                <span class="cb-step-label">Закрыта</span>
+            </li>
+        </ol>
+
+        <!-- Summary & description -->
+        <div class="cb-sheet-section">
+            <h2 class="cb-sheet-subtitle" th:text="${ticket.title}">Тема заявки</h2>
+            <p class="cb-sheet-desc" th:text="${ticket.description}">Описание</p>
+            <div th:if="${attachments != null and !#lists.isEmpty(attachments)}" class="attachment-list" style="margin-top:10px;">
+                <a th:each="att : ${attachments}" class="attachment-chip" th:href="@{/attachments/{id}(id=${att.id})}" target="_blank"
+                   th:text="${att.originalFilename} + ' (' + ${att.formattedSize} + ')'">file.png</a>
+            </div>
+        </div>
+
+        <!-- 2-column metadata cards like Ship to / Payment -->
+        <div class="cb-sheet-meta-grid">
+            <div class="cb-sheet-mini-card">
+                <span class="cb-mini-label" th:text="${isEmployee} ? 'Ваш ПК' : 'Актив CMDB'">CMDB</span>
+                <div th:if="${ticket.asset != null}">
+                    <b class="tabular" th:text="${ticket.asset.inventoryCode}">PC-01</b>
+                    <div th:text="${ticket.asset.name}">Рабочая станция</div>
+                    <small class="muted tabular" th:text="${ticket.asset.ipAddress}">10.10.2.14</small>
+                </div>
+                <div th:if="${ticket.asset == null}" class="muted">Не привязан</div>
+            </div>
+            <div class="cb-sheet-mini-card">
+                <span class="cb-mini-label">Параметры и SLA</span>
+                <b th:text="${ticket.assignee != null ? ticket.assignee.fullName : 'Очередь ' + ticket.lineLevel.name()}">Исполнитель</b>
+                <div class="tabular" th:text="'Срок: ' + ${#temporals.format(ticket.slaDeadline, 'dd.MM HH:mm')}">Срок</div>
+                <small th:if="${ticket.slaPaused}" class="badge badge-info" style="margin-top:4px;font-size:11px;">Пауза SLA</small>
+                <small th:if="${!ticket.slaPaused and ticket.slaBreached}" class="badge badge-bad" style="margin-top:4px;font-size:11px;">Просрочен</small>
+                <small th:if="${!ticket.slaPaused and !ticket.slaBreached}" class="badge badge-ok" style="margin-top:4px;font-size:11px;">В сроке</small>
+            </div>
+        </div>
+
+        <!-- Internal tabs inside drawer: Чат | История | Действия -->
+        <div class="cb-sheet-tabs" role="tablist" aria-label="Разделы карточки заявки">
+            <button type="button" class="cb-sheet-tab is-active" data-sheet-tab="chat" onclick="switchSheetTab('chat')">Чат</button>
+            <button type="button" class="cb-sheet-tab" data-sheet-tab="activity" onclick="switchSheetTab('activity')">История</button>
+            <button type="button" class="cb-sheet-tab" data-sheet-tab="actions" onclick="switchSheetTab('actions')"
+                    th:if="${(isStaff and ticket.status.name() != 'CLOSED') or (isEmployee and ticket.status.name() == 'RESOLVED')}">Действия</button>
+        </div>
+
+        <!-- TAB: CHAT -->
+        <div class="cb-sheet-pane" data-sheet-pane="chat">
+            <div th:if="${ticket.status.name() == 'NEW'}" class="alert alert-info" style="margin:0;">
+                Чат откроется, как только специалист примет заявку в работу.
+            </div>
+            <div th:if="${ticket.status.name() != 'NEW'}">
+                <div id="drawer-chat-body" class="chat-box" style="max-height:260px;"
+                     th:attr="hx-get=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'WAITING_USER' or ticket.status.name() == 'ESCALATED'} ? @{/tickets/{id}/chat(id=${ticket.id})} : null,
+                              hx-trigger=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'WAITING_USER' or ticket.status.name() == 'ESCALATED'} ? 'every 4s' : null,
+                              hx-swap='innerHTML'">
+                    <div th:replace="~{fragments/chat :: chatBody}"></div>
+                </div>
+
+                <div th:if="${canSendChat and isStaff}" class="row" style="margin-top:8px;gap:5px;">
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="insertDrawerMacro('Пожалуйста, перезагрузите компьютер и проверьте работу.')">Перезагрузка</button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="insertDrawerMacro('Пришлите, пожалуйста, скриншот ошибки.')">Скриншот</button>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="insertDrawerMacro('Проблема устранена — проверьте и оцените решение.')">Готово</button>
+                </div>
+
+                <form th:if="${canSendChat}"
+                      th:action="@{/tickets/{id}/chat(id=${ticket.id})}"
+                      method="post"
+                      enctype="multipart/form-data"
+                      class="chat-form"
+                      th:attr="hx-post=@{/tickets/{id}/chat(id=${ticket.id})}"
+                      hx-encoding="multipart/form-data"
+                      hx-target="#drawer-chat-body"
+                      hx-swap="innerHTML"
+                      hx-on::after-request="this.reset()">
+                    <input class="gd-input" id="drawer-chat-input" type="text" name="content" placeholder="Напишите сообщение..." autocomplete="off">
+                    <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- TAB: ACTIVITY -->
+        <div class="cb-sheet-pane" data-sheet-pane="activity" hidden>
+            <ol class="cb-activity-list">
+                <li th:each="ev : ${events}">
+                    <i class="cb-activity-dot"></i>
+                    <div>
+                        <b th:text="${ev.eventType.displayName}">Событие</b>
+                        <div class="cb-activity-msg" th:text="${ev.message}">Сообщение</div>
+                        <small class="muted tabular" th:text="${#temporals.format(ev.createdAt, 'dd.MM HH:mm')} + ' · ' + (${ev.author != null} ? ${ev.author.fullName} : 'Система Vyze Desk')">Дата</small>
+                    </div>
+                </li>
+            </ol>
+        </div>
+
+        <!-- TAB: ACTIONS -->
+        <div class="cb-sheet-pane" data-sheet-pane="actions" hidden
+             th:if="${(isStaff and ticket.status.name() != 'CLOSED') or (isEmployee and ticket.status.name() == 'RESOLVED')}">
+            <div th:if="${isStaff}" class="stack-md">
+                <form th:action="@{/tickets/{id}/comment(id=${ticket.id})}" method="post" class="stack-sm">
+                    <input type="hidden" name="returnTo" th:value="${returnTo}">
+                    <label style="font-size:12px;font-weight:600;">Добавить запись диагностики</label>
+                    <textarea class="gd-input" name="text" rows="2" placeholder="Что проверили или сделали..." required></textarea>
+                    <div class="row">
+                        <input class="gd-input" type="number" name="minutesSpent" min="0" value="15" style="max-width:96px;">
+                        <span class="muted" style="font-size:12px;">мин</span>
+                        <button type="submit" class="btn btn-sm">Записать</button>
+                    </div>
+                </form>
+
+                <form th:if="${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'}"
+                      th:action="@{/tickets/{id}/wait-user(id=${ticket.id})}" method="post" class="stack-sm">
+                    <input type="hidden" name="returnTo" th:value="${returnTo}">
+                    <label style="font-size:12px;font-weight:600;">Пауза SLA (запросить ответ)</label>
+                    <div class="row">
+                        <input class="gd-input" type="text" name="question" placeholder="Вопрос сотруднику..." style="flex:1;min-width:140px;">
+                        <button type="submit" class="btn btn-warn btn-sm">Пауза SLA</button>
+                    </div>
+                </form>
+
+                <form th:if="${ticket.lineLevel.name() != 'L3' and ticket.status.name() != 'RESOLVED'}"
+                      th:action="@{/tickets/{id}/escalate(id=${ticket.id})}" method="post" class="stack-sm">
+                    <input type="hidden" name="returnTo" th:value="${returnTo}">
+                    <label style="font-size:12px;font-weight:600;">Эскалация на L3</label>
+                    <div class="row">
+                        <input class="gd-input" type="text" name="reason" placeholder="Причина эскалации..." style="flex:1;min-width:140px;">
+                        <button type="submit" class="btn btn-warn btn-sm">На L3</button>
+                    </div>
+                </form>
+            </div>
+
+            <div th:if="${isEmployee and ticket.status.name() == 'RESOLVED'}">
+                <form th:action="@{/tickets/{id}/csat(id=${ticket.id})}" method="post" class="stack-sm">
+                    <input type="hidden" name="returnTo" th:value="${returnTo}">
+                    <p class="muted" style="font-size:12.5px;">Оцените решение от 1 до 5, чтобы закрыть заявку:</p>
+                    <div class="csat-stars">
+                        <label class="csat-option" th:each="star : ${#numbers.sequence(1,5)}">
+                            <input type="radio" name="rating" th:value="${star}" th:checked="${star == 5}">
+                            <span class="tabular" th:text="${star} + ' ★'">5 ★</span>
+                        </label>
+                    </div>
+                    <input class="gd-input" type="text" name="comment" placeholder="Комментарий (необязательно)">
+                    <button type="submit" class="btn btn-primary">Отправить оценку и закрыть</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticky footer with primary next-stage action button -->
+    <div class="cb-sheet-footer">
+        <a th:href="@{/tickets/{id}(id=${ticket.id})}" class="btn btn-ghost btn-sm">Вся карточка</a>
+
+        <form th:if="${isStaff and (ticket.status.name() == 'NEW' or ticket.status.name() == 'ESCALATED')}"
+              th:action="@{/tickets/{id}/take(id=${ticket.id})}" method="post" style="margin:0;">
+            <input type="hidden" name="returnTo" th:value="${returnTo}">
+            <button type="submit" class="btn btn-primary">Взять в работу</button>
+        </form>
+
+        <form th:if="${isStaff and (ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'WAITING_USER')}"
+              th:action="@{/tickets/{id}/resolve(id=${ticket.id})}" method="post" style="margin:0;">
+            <input type="hidden" name="returnTo" th:value="${returnTo}">
+            <input type="hidden" name="minutesSpent" value="20">
+            <input type="hidden" name="note" value="Проблема устранена">
+            <button type="submit" class="btn btn-primary">Отметить решённой</button>
+        </form>
+
+        <button th:if="${isEmployee and ticket.status.name() == 'RESOLVED'}"
+                type="button" class="btn btn-primary" onclick="switchSheetTab('actions')">Оценить решение (CSAT)</button>
+
+        <button th:if="${ticket.status.name() == 'CLOSED' or (isStaff and ticket.status.name() == 'RESOLVED') or (isEmployee and ticket.status.name() != 'RESOLVED')}"
+                type="button" class="btn btn-primary" onclick="closeTicketSheet()">Готово</button>
+    </div>
+</div>
+</body>
+</html>
