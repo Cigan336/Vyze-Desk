@@ -5,19 +5,20 @@
 <div class="app-shell">
     <header th:replace="~{fragments/layout :: header('tickets')}"></header>
 
-    <main class="main-container">
+    <main class="main-container" th:with="isEmployee=${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}">
         <div class="page-header">
             <div>
-                <h1 class="page-title">Очередь заявок</h1>
-                <p class="muted">Авто-диспетчеризация без ручной L1, контекст CMDB и контроль SLA в реальном времени.</p>
+                <h1 class="page-title" th:text="${isEmployee} ? 'Мои заявки' : 'Очередь заявок'">Заявки</h1>
+                <p class="muted" th:text="${isEmployee} ? 'Создайте обращение, и специалист подключится к чату по вашей проблеме.' : 'Авто-диспетчеризация без ручной L1, контекст CMDB и контроль SLA в реальном времени.'">Описание</p>
             </div>
-            <a th:href="@{/tickets/new}" class="btn btn-primary">+ Создать заявку</a>
+            <a th:if="${isEmployee}" th:href="@{/tickets/new}" class="btn btn-primary">+ Создать заявку</a>
         </div>
 
         <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
         <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
-        <div class="kpi-strip">
+        <!-- Служебная полоса KPI только для инженеров и руководителя -->
+        <div class="kpi-strip" th:if="${!isEmployee}">
             <div class="kpi-card">
                 <div class="kpi-label">Всего в выборке</div>
                 <div class="kpi-value tabular" th:text="${#lists.size(tickets)}">0</div>
@@ -33,7 +34,8 @@
         </div>
 
         <section class="gd-panel">
-            <form th:action="@{/tickets}" method="get" class="filter-bar">
+            <!-- Фильтры только для инженеров и руководителя -->
+            <form th:if="${!isEmployee}" th:action="@{/tickets}" method="get" class="filter-bar">
                 <div class="field">
                     <label for="status">Статус</label>
                     <select class="gd-input" id="status" name="status">
@@ -70,7 +72,53 @@
                 </div>
             </form>
 
-            <div class="table-wrap">
+            <!-- Простая таблица для сотрудника -->
+            <div class="table-wrap" th:if="${isEmployee}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Номер</th>
+                        <th>Тема</th>
+                        <th>Статус</th>
+                        <th>Специалист</th>
+                        <th>Оценка</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(tickets)}">
+                        <td colspan="5" style="text-align:center;padding:28px;" class="muted">
+                            У вас пока нет обращений. Нажмите «+ Создать заявку», чтобы описать проблему.
+                        </td>
+                    </tr>
+                    <tr th:each="t : ${tickets}">
+                        <td class="tabular" style="white-space:nowrap;">
+                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:600;text-decoration:underline;text-underline-offset:3px;" th:text="${t.ticketNumber}">VYZE-0001</a>
+                        </td>
+                        <td>
+                            <a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:500;" th:text="${t.title}">Тема</a>
+                            <div class="muted" style="font-size:12px;margin-top:2px;" th:text="${t.category.displayName}">Категория</div>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${t.status.name() == 'CLOSED' or t.status.name() == 'RESOLVED'} ? ' badge-ok' : (${t.status.name() == 'ESCALATED'} ? ' badge-warn' : ' badge-info')"
+                                  th:text="${t.status.displayName}">Новая</span>
+                        </td>
+                        <td>
+                            <span th:if="${t.assignee != null}" th:text="${t.assignee.fullName}">Инженер</span>
+                            <span th:if="${t.assignee == null}" class="muted">Подбираем специалиста</span>
+                        </td>
+                        <td class="tabular">
+                            <span th:if="${t.csatRating != null}" class="badge badge-ok" th:text="${t.csatRating} + '/5'">5/5</span>
+                            <a th:if="${t.status.name() == 'RESOLVED'}" th:href="@{/tickets/{id}(id=${t.id})}" class="badge badge-warn">Оценить</a>
+                            <span th:if="${t.csatRating == null and t.status.name() != 'RESOLVED'}" class="muted">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Полная рабочая очередь для инженеров и руководителя -->
+            <div class="table-wrap" th:if="${!isEmployee}">
                 <table class="data-table">
                     <thead>
                     <tr>

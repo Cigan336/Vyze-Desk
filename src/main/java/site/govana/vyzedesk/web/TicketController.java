@@ -1,8 +1,10 @@
 package site.govana.vyzedesk.web;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import site.govana.vyzedesk.domain.*;
 import site.govana.vyzedesk.repository.AssetRepository;
@@ -90,7 +92,6 @@ public class TicketController {
         List<Asset> myAssets = me != null ? assetRepo.findByOwnerOrderByAssetTypeAsc(me) : List.of();
         model.addAttribute("categories", TicketCategory.values());
         model.addAttribute("myAsset", myAssets.isEmpty() ? null : myAssets.getFirst());
-        model.addAttribute("allAssets", assetRepo.findAllByOrderByAssetTypeAscInventoryCodeAsc());
         return "tickets/create";
     }
 
@@ -98,7 +99,6 @@ public class TicketController {
     public String create(@RequestParam String title,
                          @RequestParam String description,
                          @RequestParam TicketCategory category,
-                         @RequestParam(required = false) Long assetId,
                          Principal principal,
                          RedirectAttributes ra) {
         UserAccount me = findUser(principal);
@@ -106,16 +106,17 @@ public class TicketController {
             ra.addFlashAttribute("error", "Заполните тему и описание проблемы.");
             return "redirect:/tickets/new";
         }
-        Ticket ticket = autoDispatchService.createUserTicket(me, title.trim(), description.trim(), category, assetId);
+        Ticket ticket = autoDispatchService.createUserTicket(me, title.trim(), description.trim(), category, null);
         ra.addFlashAttribute("success", "Создана заявка " + ticket.getTicketNumber()
-                + " — автоматически направлена на " + ticket.getLineLevel().name()
-                + (ticket.getAssignee() != null ? " (" + ticket.getAssignee().getFullName() + ")" : "") + ".");
+                + " — специалист подключится к чату после принятия обращения.");
         return "redirect:/tickets/" + ticket.getId();
     }
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable Long id, Model model) {
+    public String detail(@PathVariable Long id, Principal principal, Model model) {
+        UserAccount me = findUser(principal);
         Ticket ticket = workflowService.getTicket(id);
+        enforceTicketAccess(ticket, me);
         model.addAttribute("ticket", ticket);
         model.addAttribute("events", eventRepo.findByTicketOrderByCreatedAtAsc(ticket));
         return "tickets/detail";
@@ -183,13 +184,24 @@ public class TicketController {
                        @RequestParam(required = false) String comment,
                        Principal principal,
                        RedirectAttributes ra) {
+        UserAccount me = findUser(principal);
+        Ticket ticket = workflowService.getTicket(id);
+        enforceTicketAccess(ticket, me);
         try {
-            workflowService.submitCsat(id, findUser(principal), rating, comment);
+            workflowService.submitCsat(id, me, rating, comment);
             ra.addFlashAttribute("success", "Спасибо! Ваша оценка CSAT (" + rating + "/5) сохранена, заявка закрыта.");
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/tickets/" + id;
+    }
+
+    private void enforceTicketAccess(Ticket ticket, UserAccount me) {
+        if (me != null && me.getRole() == Role.EMPLOYEE) {
+            if (ticket.getRequester() == null || !ticket.getRequester().getId().equals(me.getId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Доступ к чужой заявке запрещён.");
+            }
+        }
     }
 
     private UserAccount findUser(Principal principal) {

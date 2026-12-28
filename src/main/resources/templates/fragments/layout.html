@@ -26,9 +26,12 @@
         </a>
 
         <nav class="nav-links" aria-label="Основная навигация">
-            <a th:href="@{/tickets}" class="nav-link" th:classappend="${activeTab == 'tickets'} ? ' active' : ''">Заявки</a>
-            <a th:href="@{/tickets/new}" class="nav-link" th:classappend="${activeTab == 'new'} ? ' active' : ''">+ Новая заявка</a>
-            <a th:href="@{/cmdb}" class="nav-link" th:classappend="${activeTab == 'cmdb'} ? ' active' : ''">CMDB</a>
+            <a th:href="@{/tickets}" class="nav-link" th:classappend="${activeTab == 'tickets'} ? ' active' : ''"
+               th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Мои заявки' : 'Заявки'">Заявки</a>
+            <a th:if="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}"
+               th:href="@{/tickets/new}" class="nav-link" th:classappend="${activeTab == 'new'} ? ' active' : ''">+ Создать заявку</a>
+            <a th:if="${currentUser != null and currentUser.role.staff}"
+               th:href="@{/cmdb}" class="nav-link" th:classappend="${activeTab == 'cmdb'} ? ' active' : ''">CMDB</a>
             <a th:if="${currentUser != null and currentUser.role.staff}"
                th:href="@{/telegram-sim}" class="nav-link" th:classappend="${activeTab == 'tg'} ? ' active' : ''">Telegram-бот</a>
             <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}"

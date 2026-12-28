@@ -9,9 +9,9 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">Создать заявку</h1>
-                <p class="muted">Вам не нужно вручную переписывать IP и характеристики ПК — система подтянет их из CMDB автоматически.</p>
+                <p class="muted">Просто опишите проблему — данные вашего компьютера прикрепятся автоматически, и специалист подключится к чату.</p>
             </div>
-            <a th:href="@{/tickets}" class="btn btn-ghost">← К списку</a>
+            <a th:href="@{/tickets}" class="btn btn-ghost">← Мои заявки</a>
         </div>
 
         <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
@@ -25,20 +25,9 @@
                     </div>
 
                     <div class="field">
-                        <label for="category">Категория (определяет авто-маршрутизацию L2/L3 и SLA)</label>
+                        <label for="category">Что случилось?</label>
                         <select class="gd-input" id="category" name="category" required>
                             <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayName}"></option>
-                        </select>
-                    </div>
-
-                    <div class="field">
-                        <label for="assetId">Оборудование CMDB</label>
-                        <select class="gd-input" id="assetId" name="assetId">
-                            <option value="" th:if="${myAsset != null}"
-                                    th:text="'Автоматически мой ПК: ' + ${myAsset.inventoryCode} + ' (' + ${myAsset.ipAddress} + ')'"></option>
-                            <option value="" th:if="${myAsset == null}">Автоматически (если закреплено за мной)</option>
-                            <option th:each="a : ${allAssets}" th:value="${a.id}"
-                                    th:text="${a.inventoryCode} + ' — ' + ${a.name} + ' (' + ${a.ipAddress} + ')'"></option>
                         </select>
                     </div>
 
@@ -49,15 +38,15 @@
                     </div>
 
                     <div class="row">
-                        <button type="submit" class="btn btn-primary">Отправить заявку (авто-диспетчеризация)</button>
+                        <button type="submit" class="btn btn-primary">Отправить заявку</button>
                         <a th:href="@{/tickets}" class="btn btn-ghost">Отмена</a>
                     </div>
                 </form>
             </section>
 
             <aside class="gd-panel gd-panel--raised">
-                <h2 class="panel-title">Автоматически прикрепится из CMDB</h2>
-                <p class="muted" style="margin-bottom:14px;">Система исключает «слепые» заявки, сразу добавляя контекст вашего рабочего места.</p>
+                <h2 class="panel-title">Ваш компьютер</h2>
+                <p class="muted" style="margin-bottom:14px;">Эти характеристики автоматически передадутся специалисту.</p>
 
                 <div th:if="${myAsset != null}" class="kv-list">
                     <div class="kv-row"><span class="kv-key">Инв. номер</span><span class="kv-val tabular" th:text="${myAsset.inventoryCode}">PC-ACC-014</span></div>
@@ -69,7 +58,7 @@
                     <div class="kv-row"><span class="kv-key">Расположение</span><span class="kv-val" th:text="${myAsset.location}">Кабинет 204</span></div>
                 </div>
                 <div th:if="${myAsset == null}" class="alert alert-info" style="margin:0;">
-                    За вашей учётной записью пока не закреплён ПК — можно выбрать оборудование из списка слева.
+                    За вашей учётной записью пока не закреплён ПК — специалист уточнит устройство в чате.
                 </div>
             </aside>
         </div>

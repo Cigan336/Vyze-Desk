@@ -2,6 +2,7 @@ package site.govana.vyzedesk.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -17,7 +18,12 @@ public class SecurityConfig {
                 .requestMatchers("/login", "/health", "/css/**", "/js/**", "/images/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/analytics/**", "/api/analytics/**", "/rules/**").hasRole("MANAGER")
-                .requestMatchers("/cmdb/new", "/cmdb/*/simulate-down", "/cmdb/*/recover")
+                .requestMatchers(HttpMethod.GET, "/tickets/new").hasRole("EMPLOYEE")
+                .requestMatchers(HttpMethod.POST, "/tickets").hasRole("EMPLOYEE")
+                .requestMatchers("/tickets/*/take", "/tickets/*/comment", "/tickets/*/escalate", "/tickets/*/resolve")
+                    .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
+                .requestMatchers("/tickets/*/csat").hasRole("EMPLOYEE")
+                .requestMatchers("/cmdb/**")
                     .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
                 .requestMatchers("/telegram-sim/**")
                     .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")

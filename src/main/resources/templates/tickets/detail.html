@@ -73,8 +73,8 @@
                     </div>
                 </section>
 
-                <!-- Оценка CSAT после решения -->
-                <section class="gd-panel gd-panel--raised" th:if="${ticket.status.name() == 'RESOLVED'}">
+                <!-- Оценка CSAT после решения (только для сотрудника-автора) -->
+                <section class="gd-panel gd-panel--raised" th:if="${currentUser != null and currentUser.role.name() == 'EMPLOYEE' and ticket.status.name() == 'RESOLVED'}">
                     <h2 class="panel-title">Оценка качества решения (CSAT)</h2>
                     <p class="muted" style="margin-bottom:12px;">Оцените работу инженера от 1 до 5, чтобы закрыть заявку и обновить рейтинг KPI.</p>
                     <form th:action="@{/tickets/{id}/csat(id=${ticket.id})}" method="post" class="stack-sm">
@@ -97,8 +97,8 @@
                     <p th:if="${ticket.csatComment != null and !ticket.csatComment.isBlank()}" class="text-secondary" style="margin:8px 0 0;" th:text="${ticket.csatComment}"></p>
                 </section>
 
-                <!-- История событий -->
-                <section class="gd-panel">
+                <!-- История событий (техническая, только для инженеров и руководителя) -->
+                <section class="gd-panel" th:if="${currentUser != null and currentUser.role.staff}">
                     <h2 class="panel-title" style="margin-bottom:12px;">История диагностики и переходов</h2>
                     <div class="timeline">
                         <div class="timeline-item" th:each="ev : ${events}">
@@ -121,26 +121,27 @@
                     <h2 class="panel-title" style="margin-bottom:12px;">Параметры тикета</h2>
                     <div class="kv-list">
                         <div class="kv-row"><span class="kv-key">Категория</span><span class="kv-val" th:text="${ticket.category.displayName}">—</span></div>
-                        <div class="kv-row"><span class="kv-key">Приоритет</span><span class="kv-val" th:text="${ticket.priority.displayName}">—</span></div>
-                        <div class="kv-row"><span class="kv-key">Автор</span><span class="kv-val" th:text="${ticket.requester != null ? ticket.requester.fullName : 'Автомониторинг'}">—</span></div>
-                        <div class="kv-row"><span class="kv-key">Исполнитель</span><span class="kv-val" th:text="${ticket.assignee != null ? ticket.assignee.fullName : 'В очереди'}">—</span></div>
+                        <div class="kv-row" th:if="${currentUser != null and currentUser.role.staff}"><span class="kv-key">Приоритет</span><span class="kv-val" th:text="${ticket.priority.displayName}">—</span></div>
+                        <div class="kv-row" th:if="${currentUser != null and currentUser.role.staff}"><span class="kv-key">Автор</span><span class="kv-val" th:text="${ticket.requester != null ? ticket.requester.fullName : 'Автомониторинг'}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Специалист</span><span class="kv-val" th:text="${ticket.assignee != null ? ticket.assignee.fullName : 'Подбираем специалиста'}">—</span></div>
                         <div class="kv-row"><span class="kv-key">Создана</span><span class="kv-val tabular" th:text="${#temporals.format(ticket.createdAt, 'dd.MM.yyyy HH:mm')}">—</span></div>
-                        <div class="kv-row"><span class="kv-key">Дедлайн SLA</span><span class="kv-val tabular" th:text="${#temporals.format(ticket.slaDeadline, 'dd.MM.yyyy HH:mm')}">—</span></div>
-                        <div class="kv-row">
+                        <div class="kv-row"><span class="kv-key">Ожидаемый срок</span><span class="kv-val tabular" th:text="${#temporals.format(ticket.slaDeadline, 'dd.MM.yyyy HH:mm')}">—</span></div>
+                        <div class="kv-row" th:if="${currentUser != null and currentUser.role.staff}">
                             <span class="kv-key">Статус SLA</span>
                             <span class="kv-val">
                                 <span th:if="${ticket.slaBreached}" class="badge badge-bad">Просрочен</span>
                                 <span th:if="${!ticket.slaBreached}" class="badge badge-ok">В сроке</span>
                             </span>
                         </div>
-                        <div class="kv-row"><span class="kv-key">Трудозатраты</span><span class="kv-val tabular" th:text="${ticket.timeSpentMinutes} + ' мин'">0 мин</span></div>
+                        <div class="kv-row" th:if="${currentUser != null and currentUser.role.staff}"><span class="kv-key">Трудозатраты</span><span class="kv-val tabular" th:text="${ticket.timeSpentMinutes} + ' мин'">0 мин</span></div>
                     </div>
                 </section>
 
                 <section class="gd-panel" th:if="${ticket.asset != null}">
                     <div class="row-between" style="margin-bottom:12px;">
-                        <h2 class="panel-title" style="margin:0;">Контекст CMDB</h2>
+                        <h2 class="panel-title" style="margin:0;" th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Ваш ПК' : 'Контекст CMDB'">Контекст CMDB</h2>
                         <span class="badge"
+                              th:if="${currentUser != null and currentUser.role.staff}"
                               th:classappend="${ticket.asset.status.name() == 'UP'} ? ' badge-ok' : ' badge-bad'"
                               th:text="${ticket.asset.status.displayName}">Работает</span>
                     </div>
