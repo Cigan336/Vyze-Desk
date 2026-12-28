@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${asset.inventoryCode})}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('cmdb')}"></header>
+
+    <main class="main-container">
+        <div class="page-header">
+            <div>
+                <div class="row" style="margin-bottom:6px;gap:8px;">
+                    <span class="badge tabular" th:text="${asset.inventoryCode}">SRV-ERP-01</span>
+                    <span class="badge"
+                          th:classappend="${asset.status.name() == 'UP'} ? ' badge-ok' : (${asset.status.name() == 'DOWN'} ? ' badge-bad' : ' badge-warn')"
+                          th:text="${asset.status.displayName}">Работает</span>
+                    <span th:if="${asset.monitoringEnabled}" class="badge badge-info">Мониторинг ON</span>
+                    <span th:if="${replaceRecommended}" class="badge badge-warn">Рекомендуется ревизия / замена</span>
+                </div>
+                <h1 class="page-title" th:text="${asset.name}">Название актива</h1>
+                <p class="muted" th:text="${asset.assetType.displayName} + ' · ' + ${asset.location}">Локация</p>
+            </div>
+            <div class="row">
+                <form th:if="${asset.monitoringEnabled and asset.status.name() == 'UP'}"
+                      th:action="@{/cmdb/{id}/simulate-down(id=${asset.id})}" method="post" style="margin:0;">
+                    <button type="submit" class="btn btn-danger">Симулировать сбой</button>
+                </form>
+                <form th:if="${asset.monitoringEnabled and asset.status.name() != 'UP'}"
+                      th:action="@{/cmdb/{id}/recover(id=${asset.id})}" method="post" style="margin:0;">
+                    <button type="submit" class="btn btn-success">Восстановить</button>
+                </form>
+                <a th:href="@{/cmdb}" class="btn btn-ghost">← К CMDB</a>
+            </div>
+        </div>
+
+        <div class="kpi-strip">
+            <div class="kpi-card">
+                <div class="kpi-label">Всего инцидентов / заявок</div>
+                <div class="kpi-value tabular" th:text="${#lists.size(assetTickets)}">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Суммарные трудозатраты</div>
+                <div class="kpi-value tabular" th:text="${totalMinutes} + ' мин'">0 мин</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Владелец</div>
+                <div class="kpi-value" style="font-size:18px;" th:text="${asset.owner != null ? asset.owner.fullName : 'Общий узел'}">—</div>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <section class="gd-panel">
+                <h2 class="panel-title" style="margin-bottom:12px;">История поломок и обращений</h2>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Номер</th>
+                            <th>Тема</th>
+                            <th>Источник</th>
+                            <th>Статус</th>
+                            <th>Трудозатраты</th>
+                            <th>Дата</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(assetTickets)}">
+                            <td colspan="6" class="muted" style="text-align:center;padding:24px;">По этому активу пока не было обращений.</td>
+                        </tr>
+                        <tr th:each="t : ${assetTickets}">
+                            <td class="tabular"><a th:href="@{/tickets/{id}(id=${t.id})}" style="font-weight:600;text-decoration:underline;" th:text="${t.ticketNumber}">VYZE-0001</a></td>
+                            <td><a th:href="@{/tickets/{id}(id=${t.id})}" th:text="${t.title}">Тема</a></td>
+                            <td>
+                                <span th:if="${t.source.name() == 'PROACTIVE_MONITORING'}" class="badge badge-bad">Мониторинг</span>
+                                <span th:if="${t.source.name() != 'PROACTIVE_MONITORING'}" class="badge">Пользователь</span>
+                            </td>
+                            <td><span class="badge" th:text="${t.status.displayName}">Статус</span></td>
+                            <td class="tabular" th:text="${t.timeSpentMinutes} + ' мин'">0 мин</td>
+                            <td class="tabular muted" th:text="${#temporals.format(t.createdAt, 'dd.MM.yyyy HH:mm')}">—</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <aside class="gd-panel gd-panel--raised">
+                <h2 class="panel-title" style="margin-bottom:12px;">Паспорт оборудования</h2>
+                <div class="kv-list">
+                    <div class="kv-row"><span class="kv-key">Инв. номер</span><span class="kv-val tabular" th:text="${asset.inventoryCode}">—</span></div>
+                    <div class="kv-row"><span class="kv-key">Тип</span><span class="kv-val" th:text="${asset.assetType.displayName}">—</span></div>
+                    <div class="kv-row"><span class="kv-key">IP-адрес</span><span class="kv-val tabular" th:text="${asset.ipAddress}">—</span></div>
+                    <div class="kv-row" th:if="${asset.cpu != null}"><span class="kv-key">CPU</span><span class="kv-val" th:text="${asset.cpu}">—</span></div>
+                    <div class="kv-row" th:if="${asset.ramGb != null}"><span class="kv-key">ОЗУ</span><span class="kv-val tabular" th:text="${asset.ramGb} + ' ГБ'">—</span></div>
+                    <div class="kv-row" th:if="${asset.osName != null}"><span class="kv-key">ОС</span><span class="kv-val" th:text="${asset.osName}">—</span></div>
+                    <div class="kv-row" th:if="${asset.location != null}"><span class="kv-key">Локация</span><span class="kv-val" th:text="${asset.location}">—</span></div>
+                    <div class="kv-row" th:if="${asset.lastCheckedAt != null}"><span class="kv-key">Посл. проверка</span><span class="kv-val tabular" th:text="${#temporals.format(asset.lastCheckedAt, 'dd.MM.yyyy HH:mm')}">—</span></div>
+                </div>
+            </aside>
+        </div>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

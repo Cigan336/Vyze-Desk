@@ -34,13 +34,13 @@
         <section class="asset-grid" style="margin-bottom:24px;">
             <article class="gd-panel asset-card" th:each="a : ${assets}">
                 <div class="row-between">
-                    <span class="badge tabular" th:text="${a.inventoryCode}">SRV-01</span>
+                    <a th:href="@{/cmdb/{id}(id=${a.id})}" class="badge tabular" style="text-decoration:underline;text-underline-offset:2px;" th:text="${a.inventoryCode}">SRV-01</a>
                     <span class="badge"
                           th:classappend="${a.status.name() == 'UP'} ? ' badge-ok' : (${a.status.name() == 'DOWN'} ? ' badge-bad' : ' badge-warn')"
                           th:text="${a.status.displayName}">Работает</span>
                 </div>
                 <div>
-                    <h2 class="panel-title" style="margin-bottom:2px;" th:text="${a.name}">Сервер</h2>
+                    <h2 class="panel-title" style="margin-bottom:2px;"><a th:href="@{/cmdb/{id}(id=${a.id})}" th:text="${a.name}">Сервер</a></h2>
                     <div class="muted" style="font-size:12px;" th:text="${a.assetType.displayName} + ' · ' + ${a.location}">Серверная</div>
                 </div>
                 <div class="kv-list">

@@ -10,9 +10,11 @@ import site.govana.vyzedesk.domain.AssetType;
 import site.govana.vyzedesk.domain.Ticket;
 import site.govana.vyzedesk.domain.UserAccount;
 import site.govana.vyzedesk.repository.AssetRepository;
+import site.govana.vyzedesk.repository.TicketRepository;
 import site.govana.vyzedesk.repository.UserAccountRepository;
 import site.govana.vyzedesk.service.MonitoringService;
 
+import java.util.List;
 import java.util.Optional;
 
 @Controller
@@ -20,13 +22,16 @@ import java.util.Optional;
 public class CmdbController {
 
     private final AssetRepository assetRepo;
+    private final TicketRepository ticketRepo;
     private final UserAccountRepository userRepo;
     private final MonitoringService monitoringService;
 
     public CmdbController(AssetRepository assetRepo,
+                          TicketRepository ticketRepo,
                           UserAccountRepository userRepo,
                           MonitoringService monitoringService) {
         this.assetRepo = assetRepo;
+        this.ticketRepo = ticketRepo;
         this.userRepo = userRepo;
         this.monitoringService = monitoringService;
     }
@@ -42,6 +47,19 @@ public class CmdbController {
         model.addAttribute("assetTypes", AssetType.values());
         model.addAttribute("users", userRepo.findAll());
         return "cmdb/list";
+    }
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable Long id, Model model) {
+        Asset asset = assetRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Актив с ID " + id + " не найден."));
+        List<Ticket> assetTickets = ticketRepo.findByAssetOrderByCreatedAtDesc(asset);
+        int totalMinutes = assetTickets.stream().mapToInt(Ticket::getTimeSpentMinutes).sum();
+        model.addAttribute("asset", asset);
+        model.addAttribute("assetTickets", assetTickets);
+        model.addAttribute("totalMinutes", totalMinutes);
+        model.addAttribute("replaceRecommended", assetTickets.size() >= 3);
+        return "cmdb/detail";
     }
 
     @PostMapping("/new")

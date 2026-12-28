@@ -1,7 +1,7 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Этап 17:** добавление карточки актива CMDB (`/cmdb/{id}`), быстрых шаблонов ответов (Macros) в чате инженера и экспорта отчёта SLA/KPI в CSV (`/analytics/export.csv`).
+- **Все 17 этапов реализованы:** прогон полного набора тестов, сборка JAR, `git push` в GitHub и обновление контейнера на `homeserver`.
 
 ## Выполненные этапы
 - **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
@@ -20,6 +20,7 @@
 - **Этап 14:** добавлена загрузка скриншотов и файлов (`TicketAttachment`, `AttachmentService`, `AttachmentController`, лимит 5 МБ, белый список типов, превью в заявке и чате, volume `vyze_uploads` в `compose.yaml`) и тесты `AttachmentServiceTest` (23/23).
 - **Этап 15:** добавлен глобальный баннер массового сбоя (`activeOutages` в `GlobalModelAdvice`, `fragments/layout.html`, `.major-banner`) и тест `MajorIncidentBannerTest` (24/24).
 - **Этап 16:** добавлен живой SLA-контроль (статус `WAITING_USER` с паузой таймера SLA, авто-возобновление при ответе сотрудника в чате со сдвигом дедлайна, фоновый `SlaMonitorService` с алертами риска/просрочки) и тесты `SlaControlTest` (26/26).
+- **Этап 17:** добавлены детальная карточка актива CMDB (`/cmdb/{id}` с историей поломок и рекомендацией замены), быстрые шаблоны ответов (Macros) в чате, экспорт отчёта SLA/KPI в CSV (`/analytics/export.csv` с UTF-8 BOM) и тесты `OpsFeaturesTest`.
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.

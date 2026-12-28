@@ -15,4 +15,5 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findAllByOrderByCreatedAtDesc();
     List<Ticket> findByRequesterOrderByCreatedAtDesc(UserAccount requester);
     List<Ticket> findByAssigneeOrderByCreatedAtDesc(UserAccount assignee);
+    List<Ticket> findByAssetOrderByCreatedAtDesc(Asset asset);
 }

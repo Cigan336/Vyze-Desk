@@ -11,7 +11,10 @@
                 <h1 class="page-title">Аналитика SLA и KPI</h1>
                 <p class="muted">Прозрачный контроль дедлайнов, рейтинга инженеров (CSAT) и затрат времени на узлы CMDB.</p>
             </div>
-            <span class="badge tabular" th:text="'Всего заявок: ' + ${dashboard.totalTickets}">Всего заявок: 14</span>
+            <div class="row">
+                <span class="badge tabular" th:text="'Всего заявок: ' + ${dashboard.totalTickets}">Всего заявок: 14</span>
+                <a th:href="@{/analytics/export.csv}" class="btn btn-primary btn-sm">Выгрузить отчёт (CSV)</a>
+            </div>
         </div>
 
         <div class="kpi-strip">

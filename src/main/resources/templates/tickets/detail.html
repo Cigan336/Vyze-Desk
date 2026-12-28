@@ -63,6 +63,14 @@
                             <div th:replace="~{fragments/chat :: chatBody}"></div>
                         </div>
 
+                        <div th:if="${canSendChat and currentUser != null and currentUser.role.staff}" class="row" style="margin-top:10px;gap:6px;">
+                            <span class="muted" style="font-size:11.5px;">Шаблоны:</span>
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="insertMacro('Пожалуйста, перезагрузите компьютер и проверьте, сохраняется ли проблема.')">Перезагрузка ПК</button>
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="insertMacro('Подключаюсь к вашему рабочему месту удалённо — пожалуйста, не закрывайте окно.')">Удалённое подключение</button>
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="insertMacro('Пришлите, пожалуйста, скриншот окна с ошибкой через кнопку «Файл».')">Уточнить скриншот</button>
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="insertMacro('Проблема устранена — проверьте, пожалуйста, работу и оцените решение.')">Проблема устранена</button>
+                        </div>
+
                         <form th:if="${canSendChat}"
                               th:action="@{/tickets/{id}/chat(id=${ticket.id})}"
                               method="post"
@@ -226,7 +234,10 @@
                               th:text="${ticket.asset.status.displayName}">Работает</span>
                     </div>
                     <div class="kv-list">
-                        <div class="kv-row"><span class="kv-key">Инв. номер</span><span class="kv-val tabular" th:text="${ticket.asset.inventoryCode}">—</span></div>
+                        <div class="kv-row"><span class="kv-key">Инв. номер</span><span class="kv-val tabular">
+                            <a th:if="${currentUser != null and currentUser.role.staff}" th:href="@{/cmdb/{id}(id=${ticket.asset.id})}" style="text-decoration:underline;" th:text="${ticket.asset.inventoryCode}">—</a>
+                            <span th:if="${currentUser == null or !currentUser.role.staff}" th:text="${ticket.asset.inventoryCode}">—</span>
+                        </span></div>
                         <div class="kv-row"><span class="kv-key">Название</span><span class="kv-val" th:text="${ticket.asset.name}">—</span></div>
                         <div class="kv-row"><span class="kv-key">Тип</span><span class="kv-val" th:text="${ticket.asset.assetType.displayName}">—</span></div>
                         <div class="kv-row"><span class="kv-key">IP-адрес</span><span class="kv-val tabular" th:text="${ticket.asset.ipAddress}">—</span></div>
@@ -241,5 +252,13 @@
     </main>
 </div>
 <div th:replace="~{fragments/layout :: themeScript}"></div>
+<script>
+    function insertMacro(text) {
+        const input = document.getElementById('chat-input');
+        if (!input) return;
+        input.value = text;
+        input.focus();
+    }
+</script>
 </body>
 </html>
