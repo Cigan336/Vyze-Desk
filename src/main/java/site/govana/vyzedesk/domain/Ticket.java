@@ -70,6 +70,17 @@ public class Ticket {
     @Column(length = 500)
     private String csatComment;
 
+    private LocalDateTime slaPausedAt;
+
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int totalPausedMinutes = 0;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean slaWarningSent = false;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean slaBreachNotified = false;
+
     protected Ticket() {
     }
 
@@ -93,8 +104,24 @@ public class Ticket {
     }
 
     public boolean isSlaBreached() {
-        LocalDateTime reference = resolvedAt != null ? resolvedAt : LocalDateTime.now();
+        LocalDateTime reference = resolvedAt != null ? resolvedAt : (slaPausedAt != null ? slaPausedAt : LocalDateTime.now());
         return reference.isAfter(slaDeadline);
+    }
+
+    public boolean isSlaPaused() {
+        return status == TicketStatus.WAITING_USER && slaPausedAt != null;
+    }
+
+    public boolean isSlaAtRisk() {
+        if (!status.isOpen() || isSlaPaused() || isSlaBreached()) {
+            return false;
+        }
+        long totalSeconds = java.time.Duration.between(createdAt, slaDeadline).toSeconds();
+        if (totalSeconds <= 0) {
+            return false;
+        }
+        long remainingSeconds = java.time.Duration.between(LocalDateTime.now(), slaDeadline).toSeconds();
+        return remainingSeconds <= totalSeconds * 0.25;
     }
 
     public Long getId() {
@@ -167,6 +194,44 @@ public class Ticket {
 
     public LocalDateTime getSlaDeadline() {
         return slaDeadline;
+    }
+
+    public void setSlaDeadline(LocalDateTime slaDeadline) {
+        this.slaDeadline = slaDeadline;
+    }
+
+    public LocalDateTime getSlaPausedAt() {
+        return slaPausedAt;
+    }
+
+    public void setSlaPausedAt(LocalDateTime slaPausedAt) {
+        this.slaPausedAt = slaPausedAt;
+    }
+
+    public int getTotalPausedMinutes() {
+        return totalPausedMinutes;
+    }
+
+    public void addPausedMinutes(int minutes) {
+        if (minutes > 0) {
+            this.totalPausedMinutes += minutes;
+        }
+    }
+
+    public boolean isSlaWarningSent() {
+        return slaWarningSent;
+    }
+
+    public void setSlaWarningSent(boolean slaWarningSent) {
+        this.slaWarningSent = slaWarningSent;
+    }
+
+    public boolean isSlaBreachNotified() {
+        return slaBreachNotified;
+    }
+
+    public void setSlaBreachNotified(boolean slaBreachNotified) {
+        this.slaBreachNotified = slaBreachNotified;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -1,7 +1,7 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Этап 16:** добавление паузы SLA в статусе «Ожидает ответа» (`WAITING_USER`) и фоновых алертов риска просрочки (`SlaMonitorService`).
+- **Этап 17:** добавление карточки актива CMDB (`/cmdb/{id}`), быстрых шаблонов ответов (Macros) в чате инженера и экспорта отчёта SLA/KPI в CSV (`/analytics/export.csv`).
 
 ## Выполненные этапы
 - **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
@@ -19,6 +19,7 @@
 - **Этап 13:** добавлена База знаний (`KnowledgeArticle`, `KnowledgeBaseService`, `KnowledgeBaseController`, 5 стартовых статей, HTMX-подсказки до создания заявки и публикация из решённых тикетов) и тесты `KnowledgeBaseTest` (21/21).
 - **Этап 14:** добавлена загрузка скриншотов и файлов (`TicketAttachment`, `AttachmentService`, `AttachmentController`, лимит 5 МБ, белый список типов, превью в заявке и чате, volume `vyze_uploads` в `compose.yaml`) и тесты `AttachmentServiceTest` (23/23).
 - **Этап 15:** добавлен глобальный баннер массового сбоя (`activeOutages` в `GlobalModelAdvice`, `fragments/layout.html`, `.major-banner`) и тест `MajorIncidentBannerTest` (24/24).
+- **Этап 16:** добавлен живой SLA-контроль (статус `WAITING_USER` с паузой таймера SLA, авто-возобновление при ответе сотрудника в чате со сдвигом дедлайна, фоновый `SlaMonitorService` с алертами риска/просрочки) и тесты `SlaControlTest` (26/26).
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.

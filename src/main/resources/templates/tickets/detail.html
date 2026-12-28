@@ -46,6 +46,7 @@
                         <h2 class="panel-title" style="margin:0;"
                             th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Чат со специалистом' : 'Чат с сотрудником'">Чат</h2>
                         <span th:if="${ticket.status.name() == 'NEW'}" class="badge">Ожидает принятия</span>
+                        <span th:if="${ticket.status.name() == 'WAITING_USER'}" class="badge badge-warn">Ожидает вашего ответа · пауза SLA</span>
                         <span th:if="${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'}" class="badge badge-info">Открыт · авто-обновление</span>
                         <span th:if="${ticket.status.name() == 'RESOLVED' or ticket.status.name() == 'CLOSED'}" class="badge badge-ok">Архив</span>
                     </div>
@@ -56,8 +57,8 @@
 
                     <div th:if="${ticket.status.name() != 'NEW'}">
                         <div id="chat-body" class="chat-box"
-                             th:attr="hx-get=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'} ? @{/tickets/{id}/chat(id=${ticket.id})} : null,
-                                      hx-trigger=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'} ? 'every 3s' : null,
+                             th:attr="hx-get=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'WAITING_USER' or ticket.status.name() == 'ESCALATED'} ? @{/tickets/{id}/chat(id=${ticket.id})} : null,
+                                      hx-trigger=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'WAITING_USER' or ticket.status.name() == 'ESCALATED'} ? 'every 3s' : null,
                                       hx-swap='innerHTML'">
                             <div th:replace="~{fragments/chat :: chatBody}"></div>
                         </div>
@@ -105,6 +106,16 @@
                                 <input class="gd-input" type="number" name="minutesSpent" min="0" value="15" style="max-width:140px;" placeholder="Минуты">
                                 <span class="muted" style="font-size:12px;">мин. трудозатрат</span>
                                 <button type="submit" class="btn">Добавить запись</button>
+                            </div>
+                        </form>
+
+                        <form th:if="${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'ESCALATED'}"
+                              th:action="@{/tickets/{id}/wait-user(id=${ticket.id})}" method="post"
+                              class="stack-sm gd-panel gd-panel--recessed" style="padding:14px;">
+                            <label for="waitQuestion" style="font-size:12px;font-weight:600;">Запросить ответ сотрудника (пауза SLA)</label>
+                            <div class="row">
+                                <input class="gd-input" id="waitQuestion" type="text" name="question" placeholder="Какое уточнение нужно? (уйдёт в чат)" style="flex:1;min-width:200px;">
+                                <button type="submit" class="btn btn-warn">Пауза SLA</button>
                             </div>
                         </form>
 
@@ -192,9 +203,15 @@
                         <div class="kv-row" th:if="${currentUser != null and currentUser.role.staff}">
                             <span class="kv-key">Статус SLA</span>
                             <span class="kv-val">
-                                <span th:if="${ticket.slaBreached}" class="badge badge-bad">Просрочен</span>
-                                <span th:if="${!ticket.slaBreached}" class="badge badge-ok">В сроке</span>
+                                <span th:if="${ticket.slaPaused}" class="badge badge-info">Пауза SLA</span>
+                                <span th:if="${!ticket.slaPaused and ticket.slaBreached}" class="badge badge-bad">Просрочен</span>
+                                <span th:if="${!ticket.slaPaused and !ticket.slaBreached and ticket.slaAtRisk}" class="badge badge-warn">Риск SLA</span>
+                                <span th:if="${!ticket.slaPaused and !ticket.slaBreached and !ticket.slaAtRisk}" class="badge badge-ok">В сроке</span>
                             </span>
+                        </div>
+                        <div class="kv-row" th:if="${currentUser != null and currentUser.role.staff and ticket.totalPausedMinutes > 0}">
+                            <span class="kv-key">Время на паузе</span>
+                            <span class="kv-val tabular" th:text="${ticket.totalPausedMinutes} + ' мин'">0 мин</span>
                         </div>
                         <div class="kv-row" th:if="${currentUser != null and currentUser.role.staff}"><span class="kv-key">Трудозатраты</span><span class="kv-val tabular" th:text="${ticket.timeSpentMinutes} + ' мин'">0 мин</span></div>
                     </div>

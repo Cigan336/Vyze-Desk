@@ -3,9 +3,11 @@ package site.govana.vyzedesk.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import site.govana.vyzedesk.domain.*;
+import site.govana.vyzedesk.repository.ChatMessageRepository;
 import site.govana.vyzedesk.repository.TicketEventRepository;
 import site.govana.vyzedesk.repository.TicketRepository;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Service
@@ -13,15 +15,18 @@ public class TicketWorkflowService {
 
     private final TicketRepository ticketRepo;
     private final TicketEventRepository eventRepo;
+    private final ChatMessageRepository chatRepo;
     private final AutoDispatchService autoDispatchService;
     private final TelegramNotificationPublisher notificationPublisher;
 
     public TicketWorkflowService(TicketRepository ticketRepo,
                                  TicketEventRepository eventRepo,
+                                 ChatMessageRepository chatRepo,
                                  AutoDispatchService autoDispatchService,
                                  TelegramNotificationPublisher notificationPublisher) {
         this.ticketRepo = ticketRepo;
         this.eventRepo = eventRepo;
+        this.chatRepo = chatRepo;
         this.autoDispatchService = autoDispatchService;
         this.notificationPublisher = notificationPublisher;
     }
@@ -127,6 +132,49 @@ public class TicketWorkflowService {
 
         String msg = "Оценка CSAT: " + rating + "/5." + (comment != null && !comment.isBlank() ? " " + comment.trim() : "");
         eventRepo.save(new TicketEvent(ticket, requester, TicketEventType.CLOSED, msg, LocalDateTime.now()));
+        return ticket;
+    }
+
+    @Transactional
+    public Ticket markWaitingUser(Long ticketId, UserAccount actor, String question) {
+        Ticket ticket = getTicket(ticketId);
+        if (ticket.getStatus() == TicketStatus.RESOLVED || ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new IllegalStateException("Нельзя поставить на паузу завершённую заявку.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        ticket.setStatus(TicketStatus.WAITING_USER);
+        ticket.setSlaPausedAt(now);
+        ticket = ticketRepo.save(ticket);
+
+        String trimmed = (question != null) ? question.trim() : "";
+        String eventMsg = trimmed.isEmpty()
+                ? "Таймер SLA поставлен на паузу — ожидается ответ сотрудника."
+                : "Таймер SLA поставлен на паузу. Вопрос сотруднику: " + trimmed;
+        eventRepo.save(new TicketEvent(ticket, actor, TicketEventType.WAITING_USER, eventMsg, now));
+
+        if (!trimmed.isEmpty() && actor != null) {
+            chatRepo.save(new ChatMessage(ticket, actor, trimmed, now));
+        }
+        return ticket;
+    }
+
+    @Transactional
+    public Ticket resumeFromWaitingUser(Ticket ticket, UserAccount actor) {
+        if (ticket.getStatus() != TicketStatus.WAITING_USER) {
+            return ticket;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        int pausedMinutes = 0;
+        if (ticket.getSlaPausedAt() != null) {
+            pausedMinutes = (int) Math.max(0, Duration.between(ticket.getSlaPausedAt(), now).toMinutes());
+            ticket.setSlaDeadline(ticket.getSlaDeadline().plusMinutes(pausedMinutes));
+            ticket.addPausedMinutes(pausedMinutes);
+            ticket.setSlaPausedAt(null);
+        }
+        ticket.setStatus(TicketStatus.IN_PROGRESS);
+        ticket = ticketRepo.save(ticket);
+        eventRepo.save(new TicketEvent(ticket, actor, TicketEventType.ASSIGNED,
+                "Сотрудник ответил в чате — работа возобновлена, SLA продлён на " + pausedMinutes + " мин.", now));
         return ticket;
     }
 

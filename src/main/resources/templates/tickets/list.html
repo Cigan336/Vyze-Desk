@@ -173,8 +173,10 @@
                         </td>
                         <td class="tabular" style="white-space:nowrap;">
                             <div th:text="${#temporals.format(t.slaDeadline, 'dd.MM HH:mm')}">27.12 18:00</div>
-                            <span th:if="${t.slaBreached}" class="badge badge-bad" style="margin-top:4px;">Просрочен</span>
-                            <span th:if="${!t.slaBreached}" class="badge badge-ok" style="margin-top:4px;">В сроке</span>
+                            <span th:if="${t.slaPaused}" class="badge badge-info" style="margin-top:4px;">Пауза SLA</span>
+                            <span th:if="${!t.slaPaused and t.slaBreached}" class="badge badge-bad" style="margin-top:4px;">Просрочен</span>
+                            <span th:if="${!t.slaPaused and !t.slaBreached and t.slaAtRisk}" class="badge badge-warn" style="margin-top:4px;">Риск SLA</span>
+                            <span th:if="${!t.slaPaused and !t.slaBreached and !t.slaAtRisk}" class="badge badge-ok" style="margin-top:4px;">В сроке</span>
                         </td>
                         <td class="tabular">
                             <span th:if="${t.csatRating != null}" class="badge badge-ok" th:text="${t.csatRating} + '/5'">5/5</span>

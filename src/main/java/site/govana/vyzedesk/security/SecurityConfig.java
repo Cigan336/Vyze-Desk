@@ -20,7 +20,7 @@ public class SecurityConfig {
                 .requestMatchers("/analytics/**", "/api/analytics/**", "/rules/**").hasRole("MANAGER")
                 .requestMatchers(HttpMethod.GET, "/tickets/new").hasRole("EMPLOYEE")
                 .requestMatchers(HttpMethod.POST, "/tickets").hasRole("EMPLOYEE")
-                .requestMatchers("/tickets/*/take", "/tickets/*/comment", "/tickets/*/escalate", "/tickets/*/resolve")
+                .requestMatchers("/tickets/*/take", "/tickets/*/comment", "/tickets/*/escalate", "/tickets/*/resolve", "/tickets/*/wait-user")
                     .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
                 .requestMatchers("/tickets/*/csat").hasRole("EMPLOYEE")
                 .requestMatchers(HttpMethod.POST, "/kb", "/kb/from-ticket/**")

@@ -229,6 +229,20 @@ public class TicketController {
         return "redirect:/tickets/" + id;
     }
 
+    @PostMapping("/{id}/wait-user")
+    public String waitUser(@PathVariable Long id,
+                           @RequestParam(required = false) String question,
+                           Principal principal,
+                           RedirectAttributes ra) {
+        try {
+            workflowService.markWaitingUser(id, findUser(principal), question);
+            ra.addFlashAttribute("success", "Таймер SLA поставлен на паузу. Ожидается ответ сотрудника в чате.");
+        } catch (RuntimeException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/tickets/" + id;
+    }
+
     @PostMapping("/{id}/resolve")
     public String resolve(@PathVariable Long id,
                           @RequestParam(required = false) String note,

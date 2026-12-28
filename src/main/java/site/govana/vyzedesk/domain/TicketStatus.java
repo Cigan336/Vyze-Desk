@@ -3,6 +3,7 @@ package site.govana.vyzedesk.domain;
 public enum TicketStatus {
     NEW("Новая"),
     IN_PROGRESS("В работе"),
+    WAITING_USER("Ожидает ответа"),
     ESCALATED("Эскалирована"),
     RESOLVED("Решена"),
     CLOSED("Закрыта");
@@ -18,6 +19,6 @@ public enum TicketStatus {
     }
 
     public boolean isOpen() {
-        return this == NEW || this == IN_PROGRESS || this == ESCALATED;
+        return this == NEW || this == IN_PROGRESS || this == WAITING_USER || this == ESCALATED;
     }
 }

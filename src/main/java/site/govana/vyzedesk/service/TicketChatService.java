@@ -1,5 +1,6 @@
 package site.govana.vyzedesk.service;
 
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +20,14 @@ public class TicketChatService {
 
     private final ChatMessageRepository chatRepo;
     private final TicketRepository ticketRepo;
+    private final TicketWorkflowService workflowService;
 
-    public TicketChatService(ChatMessageRepository chatRepo, TicketRepository ticketRepo) {
+    public TicketChatService(ChatMessageRepository chatRepo,
+                             TicketRepository ticketRepo,
+                             @Lazy TicketWorkflowService workflowService) {
         this.chatRepo = chatRepo;
         this.ticketRepo = ticketRepo;
+        this.workflowService = workflowService;
     }
 
     public boolean canViewChat(Ticket ticket, UserAccount user) {
@@ -43,7 +48,7 @@ public class TicketChatService {
             return false;
         }
         TicketStatus status = ticket.getStatus();
-        if (status != TicketStatus.IN_PROGRESS && status != TicketStatus.ESCALATED) {
+        if (status != TicketStatus.IN_PROGRESS && status != TicketStatus.WAITING_USER && status != TicketStatus.ESCALATED) {
             return false;
         }
         if (user.getRole() == Role.MANAGER) {
@@ -78,7 +83,14 @@ public class TicketChatService {
         if (!canSendMessage(ticket, sender)) {
             throw new AccessDeniedException("Отправлять сообщения могут только автор заявки и назначенный специалист.");
         }
-        return chatRepo.save(new ChatMessage(ticket, sender, content.trim(), LocalDateTime.now()));
+        ChatMessage saved = chatRepo.save(new ChatMessage(ticket, sender, content.trim(), LocalDateTime.now()));
+        if (ticket.getStatus() == TicketStatus.WAITING_USER
+                && ticket.getRequester() != null
+                && sender != null
+                && ticket.getRequester().getId().equals(sender.getId())) {
+            workflowService.resumeFromWaitingUser(ticket, sender);
+        }
+        return saved;
     }
 
     private Ticket findTicket(Long ticketId) {

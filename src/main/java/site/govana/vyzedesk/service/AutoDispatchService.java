@@ -14,7 +14,7 @@ import java.util.Set;
 public class AutoDispatchService {
 
     public static final Set<TicketStatus> OPEN_STATUSES = Set.of(
-            TicketStatus.NEW, TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED
+            TicketStatus.NEW, TicketStatus.IN_PROGRESS, TicketStatus.WAITING_USER, TicketStatus.ESCALATED
     );
 
     private final TicketRepository ticketRepo;

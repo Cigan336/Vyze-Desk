@@ -8,7 +8,9 @@ public enum TicketEventType {
     ESCALATED("Эскалация"),
     RESOLVED("Решена"),
     CLOSED("Закрыта"),
-    PROACTIVE_ALERT("Проактивный алерт");
+    PROACTIVE_ALERT("Проактивный алерт"),
+    WAITING_USER("Пауза SLA — ждём ответ"),
+    SLA_ALERT("Алерт SLA");
 
     private final String displayName;
 
