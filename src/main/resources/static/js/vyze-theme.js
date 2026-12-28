@@ -1,535 +1,250 @@
-/* Vyze Desk — Corbel UI state manager, View Transitions, Popovers,
- * Native <dialog> Ticket Side Sheet (HTMX), Notifications, Heatmap & SVG Donut.
- * Default: Mono palette + Dark theme.
- */
+/* Vyze Desk — theme/palette state, View Transitions, Popovers, Side Sheet (HTMX), Gauge, Heatmap & Donut. */
 (function () {
-    const STORAGE_PALETTE = 'vyze-palette-v2';
-    const STORAGE_THEME = 'vyze-theme-v2';
-    const STORAGE_NOTIF_SEEN = 'vyze-notif-seen-id';
-    const DEFAULT_PALETTE = 'mono';
-    const DEFAULT_THEME = 'dark';
-    const VALID_PALETTES = ['mono', 'pastel', 'ocean', 'sage'];
-    const VALID_THEMES = ['light', 'dark'];
+    const KEY_PAL = 'vyze-palette-v2', KEY_THEME = 'vyze-theme-v2', KEY_NOTIF = 'vyze-notif-seen-id';
+    const PALETTES = ['mono', 'pastel', 'ocean', 'sage'], THEMES = ['light', 'dark'];
+    const read = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+    const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    const root = document.documentElement;
+    const getPal = () => PALETTES.includes(root.dataset.palette) ? root.dataset.palette : (PALETTES.includes(read(KEY_PAL, 'mono')) ? read(KEY_PAL, 'mono') : 'mono');
+    const getTheme = () => THEMES.includes(root.dataset.theme) ? root.dataset.theme : (THEMES.includes(read(KEY_THEME, 'dark')) ? read(KEY_THEME, 'dark') : 'dark');
+    const reducedMotion = () => Boolean(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    function readStore(key, fallback) {
-        try {
-            const v = localStorage.getItem(key);
-            return v || fallback;
-        } catch (e) {
-            return fallback;
-        }
+    function sync(theme, pal) {
+        document.querySelectorAll('.theme-label').forEach((el) => el.textContent = theme === 'dark' ? 'Светлая' : 'Тёмная');
+        document.querySelectorAll('[data-set-palette]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setPalette === pal)));
+        document.querySelectorAll('[data-set-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setTheme === theme)));
     }
 
-    function writeStore(key, value) {
-        try {
-            localStorage.setItem(key, value);
-        } catch (e) { /* ignore privacy mode errors */ }
-    }
-
-    function getPalette() {
-        const p = document.documentElement.getAttribute('data-palette') || readStore(STORAGE_PALETTE, DEFAULT_PALETTE);
-        return VALID_PALETTES.includes(p) ? p : DEFAULT_PALETTE;
-    }
-
-    function getTheme() {
-        const t = document.documentElement.getAttribute('data-theme') || readStore(STORAGE_THEME, DEFAULT_THEME);
-        return VALID_THEMES.includes(t) ? t : DEFAULT_THEME;
-    }
-
-    function syncControls(theme, palette) {
-        document.querySelectorAll('.theme-label').forEach((el) => {
-            el.textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
-        });
-        document.querySelectorAll('[data-set-palette]').forEach((btn) => {
-            btn.setAttribute('aria-pressed', String(btn.getAttribute('data-set-palette') === palette));
-        });
-        document.querySelectorAll('[data-set-theme]').forEach((btn) => {
-            btn.setAttribute('aria-pressed', String(btn.getAttribute('data-set-theme') === theme));
-        });
-    }
-
-    function applyVisualState(next, persist) {
-        const palette = VALID_PALETTES.includes(next.palette) ? next.palette : getPalette();
-        const theme = VALID_THEMES.includes(next.theme) ? next.theme : getTheme();
-
-        const root = document.documentElement;
-        root.setAttribute('data-skin', 'corbel');
-        root.setAttribute('data-palette', palette);
-        root.setAttribute('data-theme', theme);
-
+    function apply(next, persist) {
+        const pal = PALETTES.includes(next.palette) ? next.palette : getPal();
+        const theme = THEMES.includes(next.theme) ? next.theme : getTheme();
+        root.dataset.palette = pal;
+        root.dataset.theme = theme;
         const meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.setAttribute('content', theme);
-
-        if (persist) {
-            writeStore(STORAGE_PALETTE, palette);
-            writeStore(STORAGE_THEME, theme);
-        }
-
-        syncControls(theme, palette);
-        window.dispatchEvent(new CustomEvent('vyze-theme-changed', {
-            detail: { skin: 'corbel', theme: theme, palette: palette }
-        }));
+        if (meta) meta.content = theme;
+        if (persist) { write(KEY_PAL, pal); write(KEY_THEME, theme); }
+        sync(theme, pal);
+        window.dispatchEvent(new CustomEvent('vyze-theme-changed', { detail: { theme, palette: pal } }));
     }
 
-    function prefersReducedMotion() {
-        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    }
-
-    function runWithCircularTransition(triggerEl, updateFn) {
-        if (!document.startViewTransition || prefersReducedMotion() || !triggerEl || !triggerEl.getBoundingClientRect) {
-            updateFn();
-            return;
-        }
-        const rect = triggerEl.getBoundingClientRect();
-        const x = rect.left + rect.width / 2;
-        const y = rect.top + rect.height / 2;
-        const end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    function withCircleTransition(el, fn) {
+        if (!document.startViewTransition || reducedMotion() || !el?.getBoundingClientRect) { fn(); return; }
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
         try {
-            const transition = document.startViewTransition(updateFn);
-            transition.ready.then(() => {
-                document.documentElement.animate(
-                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-                    { duration: 560, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' }
-                );
-            }).catch(() => {});
-        } catch (e) {
-            updateFn();
-        }
+            document.startViewTransition(fn).ready.then(() => root.animate(
+                { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+                { duration: 560, easing: 'cubic-bezier(0.65,0,0.35,1)', pseudoElement: '::view-transition-new(root)' }
+            )).catch(() => {});
+        } catch { fn(); }
     }
 
-    window.setTheme = function (nextTheme, triggerEl) {
-        if (!VALID_THEMES.includes(nextTheme) || nextTheme === getTheme()) return;
-        runWithCircularTransition(triggerEl, () => applyVisualState({ theme: nextTheme }, true));
-    };
+    window.setTheme = (t, el) => { if (THEMES.includes(t) && t !== getTheme()) withCircleTransition(el, () => apply({ theme: t }, true)); };
+    window.toggleTheme = (el) => window.setTheme(getTheme() === 'dark' ? 'light' : 'dark', el);
+    window.setPalette = (p) => { if (PALETTES.includes(p)) apply({ palette: p }, true); };
 
-    window.toggleTheme = function (triggerEl) {
-        window.setTheme(getTheme() === 'dark' ? 'light' : 'dark', triggerEl);
-    };
-
-    window.setPalette = function (palette) {
-        if (!VALID_PALETTES.includes(palette)) return;
-        applyVisualState({ palette: palette }, true);
-    };
-
-    /* Top-layer exit animation detection */
-    let supportsDisplayTransition;
-    function canTransitionDisplay() {
-        if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
-        if (!window.CSS || !window.CSS.supports || !window.CSS.supports('transition-behavior', 'allow-discrete') || !document.body) {
-            return false;
-        }
-        const probe = document.createElement('div');
-        probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
-        document.body.appendChild(probe);
-        getComputedStyle(probe).display;
-        probe.style.display = 'none';
-        supportsDisplayTransition = getComputedStyle(probe).display === 'block';
-        probe.remove();
-        return supportsDisplayTransition;
-    }
-
+    let canDisplayTrans;
     function supportsTopLayerExit() {
-        return Boolean(window.CSS && window.CSS.supports && window.CSS.supports('overlay', 'auto') && canTransitionDisplay());
+        if (canDisplayTrans === undefined) {
+            if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+            const d = document.createElement('div');
+            d.style.cssText = 'transition:display 1s allow-discrete!important;display:block';
+            document.body.appendChild(d); getComputedStyle(d).display; d.style.display = 'none';
+            canDisplayTrans = getComputedStyle(d).display === 'block'; d.remove();
+        }
+        return Boolean(window.CSS?.supports?.('overlay', 'auto') && canDisplayTrans);
     }
 
-    async function waitExitAndClose(el, closeFn) {
+    async function closeWithExit(el, done) {
         if (!supportsTopLayerExit()) {
             el.setAttribute('data-closing', '');
-            const animations = el.getAnimations ? el.getAnimations({ subtree: true }) : [];
-            if (animations.length > 0) {
-                await Promise.race([
-                    Promise.allSettled(animations.map((a) => a.finished)),
-                    new Promise((r) => setTimeout(r, 420))
-                ]);
-            }
+            const anims = el.getAnimations ? el.getAnimations({ subtree: true }) : [];
+            if (anims.length) await Promise.race([Promise.allSettled(anims.map((a) => a.finished)), new Promise((r) => setTimeout(r, 420))]);
             if (!el.hasAttribute('data-closing')) return;
             el.removeAttribute('data-closing');
         }
-        closeFn();
+        done();
     }
 
-    window.closePopoverById = function (id) {
+    window.closePopoverById = (id) => {
         const pop = document.getElementById(id);
         if (!pop) return;
-        const hasNative = Object.hasOwn(HTMLElement.prototype, 'popover');
-        if (!hasNative) {
-            pop.classList.remove(':popover-open');
-            return;
-        }
-        if (!pop.matches(':popover-open')) return;
-        waitExitAndClose(pop, () => pop.hidePopover());
+        if (!Object.hasOwn(HTMLElement.prototype, 'popover')) pop.classList.remove(':popover-open');
+        else if (pop.matches(':popover-open')) closeWithExit(pop, () => pop.hidePopover());
     };
-    window.closeStylePopover = () => window.closePopoverById('cb-style-popover');
 
     function initPopoverFallback() {
         if (Object.hasOwn(HTMLElement.prototype, 'popover')) return;
         document.querySelectorAll('[popovertarget]').forEach((btn) => {
-            const id = btn.getAttribute('popovertarget');
-            const pop = id ? document.getElementById(id) : null;
-            if (!pop) return;
-            btn.addEventListener('click', (e) => {
+            const pop = document.getElementById(btn.getAttribute('popovertarget'));
+            if (pop) btn.addEventListener('click', (e) => {
                 e.preventDefault();
-                document.querySelectorAll('[popover].\\:popover-open').forEach((other) => {
-                    if (other !== pop) other.classList.remove(':popover-open');
-                });
+                document.querySelectorAll('[popover].\\:popover-open').forEach((o) => { if (o !== pop) o.classList.remove(':popover-open'); });
                 pop.classList.toggle(':popover-open');
             });
         });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                document.querySelectorAll('[popover].\\:popover-open').forEach((p) => p.classList.remove(':popover-open'));
-            }
-        });
-        document.addEventListener('click', (e) => {
-            document.querySelectorAll('[popover].\\:popover-open').forEach((pop) => {
-                if (pop.contains(e.target)) return;
-                if (e.target.closest && e.target.closest('[popovertarget="' + pop.id + '"]')) return;
-                pop.classList.remove(':popover-open');
-            });
-        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('[popover].\\:popover-open').forEach((p) => p.classList.remove(':popover-open')); });
+        document.addEventListener('click', (e) => document.querySelectorAll('[popover].\\:popover-open').forEach((p) => {
+            if (!p.contains(e.target) && !e.target.closest?.(`[popovertarget="${p.id}"]`)) p.classList.remove(':popover-open');
+        }));
     }
 
-    /* Notifications read state */
-    function initNotifications() {
-        const dot = document.getElementById('cb-notif-dot');
-        if (!dot) return;
-        const latest = dot.getAttribute('data-latest') || '';
-        const seen = readStore(STORAGE_NOTIF_SEEN, '');
-        if (latest && seen === latest) {
-            dot.hidden = true;
-        }
-    }
-
-    window.markNotificationsRead = function () {
-        const dot = document.getElementById('cb-notif-dot');
-        if (dot) {
-            const latest = dot.getAttribute('data-latest') || '';
-            if (latest) writeStore(STORAGE_NOTIF_SEEN, latest);
-            dot.hidden = true;
-        }
+    const sheet = () => document.getElementById('cb-ticket-sheet');
+    window.openTicketSheet = (id, returnTo) => {
+        const dialog = sheet(), box = document.getElementById('cb-ticket-sheet-content');
+        if (!dialog || !box) { location.href = '/tickets/' + id; return; }
+        box.innerHTML = '<div class="cb-sheet-loading"><h1 id="cb-sheet-title" style="font-size:18px;margin:0">Загрузка заявки…</h1></div>';
+        if (!dialog.open) dialog.showModal();
+        fetch(`/tickets/${encodeURIComponent(id)}/drawer?returnTo=${encodeURIComponent(returnTo || 'tickets')}`, { headers: { 'X-Requested-With': 'fetch' } })
+            .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+            .then((html) => { box.innerHTML = html; window.htmx?.process?.(box); })
+            .catch(() => { location.href = '/tickets/' + id; });
     };
 
-    /* Settings notification preference switches */
-    function initNotifPrefs() {
-        document.querySelectorAll('[data-notif-pref]').forEach((btn) => {
-            const key = 'vyze-pref-' + btn.getAttribute('data-notif-pref');
-            const stored = readStore(key, null);
-            if (stored !== null) {
-                btn.setAttribute('aria-checked', stored);
-            }
-        });
-    }
-
-    window.toggleNotifPref = function (btn) {
-        const next = btn.getAttribute('aria-checked') !== 'true';
-        btn.setAttribute('aria-checked', String(next));
-        writeStore('vyze-pref-' + btn.getAttribute('data-notif-pref'), String(next));
-    };
-
-    /* Native <dialog> Ticket Side Sheet */
-    function getSheet() {
-        return document.getElementById('cb-ticket-sheet');
-    }
-
-    window.openTicketSheet = function (ticketId, returnTo) {
-        const dialog = getSheet();
-        const container = document.getElementById('cb-ticket-sheet-content');
-        if (!dialog || !container) {
-            window.location.href = '/tickets/' + ticketId;
-            return;
-        }
-        container.innerHTML = '<div class="cb-sheet-loading"><h1 id="cb-sheet-title" style="font-size:18px;margin:0;">Загрузка заявки…</h1></div>';
-        if (!dialog.open) {
-            dialog.showModal();
-        }
-        const url = '/tickets/' + encodeURIComponent(ticketId) + '/drawer?returnTo=' + encodeURIComponent(returnTo || 'tickets');
-        fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
-            .then((r) => {
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                return r.text();
-            })
-            .then((html) => {
-                container.innerHTML = html;
-                if (window.htmx && window.htmx.process) {
-                    window.htmx.process(container);
-                }
-            })
-            .catch(() => {
-                window.location.href = '/tickets/' + ticketId;
-            });
-    };
-
-    window.closeTicketSheet = function () {
-        const dialog = getSheet();
-        if (!dialog || !dialog.open) return;
+    window.closeTicketSheet = () => {
+        const dialog = sheet();
+        if (!dialog?.open) return;
         try {
-            const u = new URL(window.location.href);
-            if (u.searchParams.has('open')) {
-                u.searchParams.delete('open');
-                window.history.replaceState({}, '', u.pathname + u.search + u.hash);
-            }
-        } catch (e) {}
-        waitExitAndClose(dialog, () => dialog.close());
+            const u = new URL(location.href);
+            if (u.searchParams.has('open')) { u.searchParams.delete('open'); history.replaceState({}, '', u.pathname + u.search + u.hash); }
+        } catch {}
+        closeWithExit(dialog, () => dialog.close());
     };
 
-    window.switchSheetTab = function (tabName) {
-        document.querySelectorAll('[data-sheet-tab]').forEach((b) => {
-            b.classList.toggle('is-active', b.getAttribute('data-sheet-tab') === tabName);
-        });
-        document.querySelectorAll('[data-sheet-pane]').forEach((p) => {
-            p.hidden = p.getAttribute('data-sheet-pane') !== tabName;
-        });
+    window.switchSheetTab = (tab) => {
+        document.querySelectorAll('[data-sheet-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.sheetTab === tab));
+        document.querySelectorAll('[data-sheet-pane]').forEach((p) => p.hidden = p.dataset.sheetPane !== tab);
+    };
+    window.insertDrawerMacro = (text) => { const i = document.getElementById('drawer-chat-input'); if (i) { i.value = text; i.focus(); } };
+    window.markNotificationsRead = () => {
+        const dot = document.getElementById('cb-notif-dot');
+        if (dot) { if (dot.dataset.latest) write(KEY_NOTIF, dot.dataset.latest); dot.hidden = true; }
+    };
+    window.toggleNotifPref = (btn) => {
+        const next = String(btn.getAttribute('aria-checked') !== 'true');
+        btn.setAttribute('aria-checked', next);
+        write('vyze-pref-' + btn.dataset.notifPref, next);
     };
 
-    window.insertDrawerMacro = function (text) {
-        const input = document.getElementById('drawer-chat-input');
-        if (!input) return;
-        input.value = text;
-        input.focus();
-    };
-
-    function initTicketSheetTriggers() {
-        const dialog = getSheet();
+    function initSheet() {
+        const dialog = sheet();
         if (!dialog) return;
-
-        // Route Escape/cancel through smooth exit helper
-        dialog.addEventListener('cancel', (event) => {
-            event.preventDefault();
-            window.closeTicketSheet();
-        });
-
+        dialog.addEventListener('cancel', (e) => { e.preventDefault(); window.closeTicketSheet(); });
         // Clear drawer DOM on close so HTMX polling (every 4s) stops immediately
         dialog.addEventListener('close', () => {
             const c = document.getElementById('cb-ticket-sheet-content');
             if (c) c.innerHTML = '';
         });
-
-        // closedby="any" fallback for Safari (guide: dialog)
         if (!('closedBy' in HTMLDialogElement.prototype)) {
-            const outside = (e) => {
-                const r = dialog.getBoundingClientRect();
-                return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-            };
-            let pressedOutside = false;
-            dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
-            dialog.addEventListener('pointerup', (e) => {
-                if (pressedOutside && outside(e)) window.closeTicketSheet();
-            });
+            const outside = (e) => { const r = dialog.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+            let down = false;
+            dialog.addEventListener('pointerdown', (e) => down = outside(e));
+            dialog.addEventListener('pointerup', (e) => { if (down && outside(e)) window.closeTicketSheet(); });
         }
-
-        // Intercept ticket row/card clicks (keep normal navigation on Ctrl/Cmd-click)
         document.addEventListener('click', (e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-
-            const trigger = e.target.closest('[data-open-ticket]');
-            if (trigger) {
-                e.preventDefault();
-                window.openTicketSheet(trigger.getAttribute('data-open-ticket'), trigger.getAttribute('data-return-to') || 'tickets');
-                return;
-            }
+            const trig = e.target.closest('[data-open-ticket]');
+            if (trig) { e.preventDefault(); window.openTicketSheet(trig.dataset.openTicket, trig.dataset.returnTo || 'tickets'); return; }
             const row = e.target.closest('tr.cb-ticket-row');
-            if (row && !e.target.closest('a, button, input, form')) {
-                window.openTicketSheet(row.getAttribute('data-ticket-id'), row.getAttribute('data-return-to') || 'tickets');
-            }
+            if (row && !e.target.closest('a,button,input,form')) window.openTicketSheet(row.dataset.ticketId, row.dataset.returnTo || 'tickets');
         });
-
-        // Auto-open drawer after redirect ?open=<id>
         try {
-            const params = new URLSearchParams(window.location.search);
-            const openId = params.get('open');
-            if (openId) {
-                const ret = window.location.pathname.startsWith('/workspace') ? 'workspace' : 'tickets';
-                window.openTicketSheet(openId, ret);
-            }
-        } catch (e) {}
+            const openId = new URLSearchParams(location.search).get('open');
+            if (openId) window.openTicketSheet(openId, location.pathname.startsWith('/workspace') ? 'workspace' : 'tickets');
+        } catch {}
     }
 
-    /* Animated 31-tick semicircular SLA gauge */
-    function initCorbelGauges() {
-        const TICKS = 31;
-        const reduced = prefersReducedMotion();
-        document.querySelectorAll('[data-cb-gauge]').forEach((root) => {
-            const raw = parseFloat(root.getAttribute('data-score') || '0');
-            const score = Math.max(0, Math.min(100, Number.isFinite(raw) ? raw : 0));
-            const arc = root.querySelector('.cb-gauge-arc');
-            const knobOuter = root.querySelector('.cb-gauge-knob-outer');
-            const knobInner = root.querySelector('.cb-gauge-knob-inner');
-            const numEl = root.querySelector('.cb-gauge-num');
-            const ticksGroup = root.querySelector('.cb-gauge-ticks');
-
-            const tickLines = [];
-            if (ticksGroup && ticksGroup.children.length === 0) {
-                for (let i = 0; i < TICKS; i++) {
-                    const a = Math.PI - (i / (TICKS - 1)) * Math.PI;
-                    const r1 = 104, r2 = i % 5 === 0 ? 113 : 109;
-                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                    line.setAttribute('x1', (120 + r1 * Math.cos(a)).toFixed(2));
-                    line.setAttribute('y1', (125 - r1 * Math.sin(a)).toFixed(2));
-                    line.setAttribute('x2', (120 + r2 * Math.cos(a)).toFixed(2));
-                    line.setAttribute('y2', (125 - r2 * Math.sin(a)).toFixed(2));
-                    line.setAttribute('stroke', 'var(--cb-primary)');
-                    line.setAttribute('stroke-width', '2');
-                    line.setAttribute('stroke-linecap', 'round');
-                    line.style.opacity = '0.16';
-                    line.style.transition = 'opacity 0.25s ease';
-                    ticksGroup.appendChild(line);
-                    tickLines.push(line);
-                }
-            } else if (ticksGroup) {
-                Array.from(ticksGroup.children).forEach((el) => tickLines.push(el));
-            }
-
-            const arcLen = arc && arc.getTotalLength ? arc.getTotalLength() : 282.74;
-            if (arc) arc.style.strokeDasharray = String(arcLen);
-
-            function renderFrame(val) {
-                const ratio = val / 100;
-                if (arc) arc.style.strokeDashoffset = String(arcLen * (1 - ratio));
-                const angle = Math.PI - ratio * Math.PI;
-                const kx = (120 + 90 * Math.cos(angle)).toFixed(2);
-                const ky = (125 - 90 * Math.sin(angle)).toFixed(2);
-                if (knobOuter) { knobOuter.setAttribute('cx', kx); knobOuter.setAttribute('cy', ky); }
-                if (knobInner) { knobInner.setAttribute('cx', kx); knobInner.setAttribute('cy', ky); }
-                if (numEl) numEl.textContent = (Math.round(val * 10) / 10).toFixed(val % 1 === 0 ? 0 : 1) + '%';
-                const lit = val > 0.5 ? Math.round(ratio * (TICKS - 1)) : -1;
-                tickLines.forEach((line, idx) => { line.style.opacity = idx <= lit ? '0.88' : '0.16'; });
-            }
-
-            if (reduced) { renderFrame(score); return; }
-            const start = performance.now();
-            function step(now) {
-                const t = Math.min(1, (now - start) / 1000);
-                renderFrame(score * (1 - Math.pow(1 - t, 3)));
-                if (t < 1) requestAnimationFrame(step);
-                else renderFrame(score);
-            }
-            requestAnimationFrame(step);
+    function initGauges() {
+        const TICKS = 31, reduce = reducedMotion();
+        document.querySelectorAll('[data-cb-gauge]').forEach((el) => {
+            const score = Math.max(0, Math.min(100, parseFloat(el.dataset.score || '0') || 0));
+            const arc = el.querySelector('.cb-gauge-arc'), ko = el.querySelector('.cb-gauge-knob-outer'),
+                  ki = el.querySelector('.cb-gauge-knob-inner'), num = el.querySelector('.cb-gauge-num'), tg = el.querySelector('.cb-gauge-ticks');
+            const lines = tg && tg.children.length ? Array.from(tg.children) : Array.from({ length: tg ? TICKS : 0 }, (_, i) => {
+                const a = Math.PI - (i / (TICKS - 1)) * Math.PI, r2 = i % 5 === 0 ? 113 : 109;
+                const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                Object.entries({ x1: (120 + 104 * Math.cos(a)).toFixed(2), y1: (125 - 104 * Math.sin(a)).toFixed(2),
+                    x2: (120 + r2 * Math.cos(a)).toFixed(2), y2: (125 - r2 * Math.sin(a)).toFixed(2),
+                    stroke: 'var(--cb-primary)', 'stroke-width': 2, 'stroke-linecap': 'round' }).forEach(([k, v]) => l.setAttribute(k, v));
+                l.style.cssText = 'opacity:.16;transition:opacity .25s ease';
+                return tg.appendChild(l);
+            });
+            const len = arc?.getTotalLength?.() || 282.74;
+            if (arc) arc.style.strokeDasharray = String(len);
+            const draw = (v) => {
+                const r = v / 100, a = Math.PI - r * Math.PI, kx = (120 + 90 * Math.cos(a)).toFixed(2), ky = (125 - 90 * Math.sin(a)).toFixed(2);
+                if (arc) arc.style.strokeDashoffset = String(len * (1 - r));
+                [ko, ki].forEach((k) => { if (k) { k.setAttribute('cx', kx); k.setAttribute('cy', ky); } });
+                if (num) num.textContent = (Math.round(v * 10) / 10).toFixed(v % 1 === 0 ? 0 : 1) + '%';
+                const lit = v > 0.5 ? Math.round(r * (TICKS - 1)) : -1;
+                lines.forEach((l, i) => l.style.opacity = i <= lit ? '0.88' : '0.16');
+            };
+            if (reduce) { draw(score); return; }
+            const t0 = performance.now();
+            const tick = (now) => { const p = Math.min(1, (now - t0) / 1000); draw(score * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(tick); };
+            requestAnimationFrame(tick);
         });
     }
 
-    /* Analytics Heatmap Tooltip */
     function initHeatmap() {
-        const card = document.querySelector('.cb-heat-card');
-        const tip = document.getElementById('cb-heat-tip');
-        const tipVal = document.getElementById('cb-heat-tip-val');
-        const tipMeta = document.getElementById('cb-heat-tip-meta');
+        const card = document.querySelector('.cb-heat-card'), tip = document.getElementById('cb-heat-tip');
         if (!card || !tip) return;
-
-        function show(el) {
-            const c = el.getAttribute('data-count') || '0';
-            const d = el.getAttribute('data-day') || '';
-            const p = el.getAttribute('data-part') || '';
-            const cardRect = card.getBoundingClientRect();
-            const r = el.getBoundingClientRect();
-            tipVal.textContent = c + ' заявок';
-            tipMeta.textContent = d + ', ' + p;
-            tip.style.left = (r.left - cardRect.left + r.width / 2) + 'px';
-            tip.style.top = (r.top - cardRect.top) + 'px';
+        const val = document.getElementById('cb-heat-tip-val'), meta = document.getElementById('cb-heat-tip-meta');
+        const show = (c) => {
+            const cr = card.getBoundingClientRect(), r = c.getBoundingClientRect();
+            val.textContent = (c.dataset.count || '0') + ' заявок';
+            meta.textContent = `${c.dataset.day || ''}, ${c.dataset.part || ''}`;
+            tip.style.left = (r.left - cr.left + r.width / 2) + 'px';
+            tip.style.top = (r.top - cr.top) + 'px';
             tip.hidden = false;
-        }
-        function hide() { tip.hidden = true; }
-
-        card.querySelectorAll('.cb-heat-cell').forEach((cell) => {
-            cell.addEventListener('pointerenter', () => show(cell));
-            cell.addEventListener('focus', () => show(cell));
-            cell.addEventListener('pointerleave', hide);
-            cell.addEventListener('blur', hide);
+        };
+        card.querySelectorAll('.cb-heat-cell').forEach((c) => {
+            ['pointerenter', 'focus'].forEach((ev) => c.addEventListener(ev, () => show(c)));
+            ['pointerleave', 'blur'].forEach((ev) => c.addEventListener(ev, () => tip.hidden = true));
         });
     }
 
-    /* Interactive SVG Donut Chart for Categories */
-    function initCategoryDonut() {
-        const svg = document.getElementById('cb-cat-donut');
-        const pctEl = document.getElementById('cb-donut-pct');
-        const lblEl = document.getElementById('cb-donut-label');
-        const items = Array.from(document.querySelectorAll('.cb-donut-item'));
+    function initDonut() {
+        const svg = document.getElementById('cb-cat-donut'), items = Array.from(document.querySelectorAll('.cb-donut-item'));
         if (!svg || !items.length) return;
-
-        const total = items.reduce((s, el) => s + (parseFloat(el.getAttribute('data-donut-pct') || '0')), 0) || 100;
-        const r = 60;
-        const circ = 2 * Math.PI * r;
-        const gap = 3;
+        const pctEl = document.getElementById('cb-donut-pct'), lblEl = document.getElementById('cb-donut-label');
+        const total = items.reduce((s, el) => s + (parseFloat(el.dataset.donutPct) || 0), 0) || 100, circ = 2 * Math.PI * 60;
         let offset = 0;
-        const circles = [];
-
-        items.forEach((btn, idx) => {
-            const pct = parseFloat(btn.getAttribute('data-donut-pct') || '0');
-            const segLen = Math.max(0, (pct / total) * circ - gap);
+        const setLabel = (el) => { if (el && pctEl && lblEl) { pctEl.textContent = (el.dataset.donutPct || '0') + '%'; lblEl.textContent = el.dataset.donutLabel || ''; } };
+        const circles = items.map((btn, i) => {
+            const share = ((parseFloat(btn.dataset.donutPct) || 0) / total) * circ, len = Math.max(0, share - 3);
             const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            c.setAttribute('cx', '80');
-            c.setAttribute('cy', '80');
-            c.setAttribute('r', String(r));
-            c.setAttribute('fill', 'none');
-            c.setAttribute('stroke', 'var(--cb-c' + ((idx % 5) + 1) + ')');
-            c.setAttribute('stroke-width', '20');
-            c.setAttribute('stroke-dasharray', segLen + ' ' + (circ - segLen));
-            c.setAttribute('stroke-dashoffset', String(-offset));
-            c.setAttribute('transform', 'rotate(-90 80 80)');
-            c.style.cursor = 'pointer';
-            c.style.transition = 'opacity 0.2s ease, stroke-width 0.2s ease';
-            svg.appendChild(c);
-            circles.push(c);
-            offset += (pct / total) * circ;
-
-            const focus = () => activate(idx);
-            c.addEventListener('pointerenter', focus);
-            btn.addEventListener('pointerenter', focus);
-            btn.addEventListener('focus', focus);
-            btn.addEventListener('click', focus);
+            Object.entries({ cx: 80, cy: 80, r: 60, fill: 'none', stroke: `var(--cb-c${(i % 5) + 1})`, 'stroke-width': 20,
+                'stroke-dasharray': `${len} ${circ - len}`, 'stroke-dashoffset': -offset, transform: 'rotate(-90 80 80)' }).forEach(([k, v]) => c.setAttribute(k, v));
+            c.style.cssText = 'cursor:pointer;transition:opacity .2s ease,stroke-width .2s ease';
+            offset += share;
+            const on = () => {
+                items.forEach((b, j) => { b.classList.toggle('is-active', j === i); b.style.opacity = j === i ? '1' : '0.48'; });
+                circles.forEach((x, j) => { x.style.opacity = j === i ? '1' : '0.32'; x.setAttribute('stroke-width', j === i ? '24' : '20'); });
+                setLabel(btn);
+            };
+            c.addEventListener('pointerenter', on);
+            ['pointerenter', 'focus', 'click'].forEach((ev) => btn.addEventListener(ev, on));
+            return svg.appendChild(c);
         });
-
-        function activate(activeIdx) {
-            items.forEach((btn, i) => {
-                btn.classList.toggle('is-active', i === activeIdx);
-                btn.style.opacity = i === activeIdx ? '1' : '0.48';
-            });
-            circles.forEach((c, i) => {
-                c.style.opacity = i === activeIdx ? '1' : '0.32';
-                c.setAttribute('stroke-width', i === activeIdx ? '24' : '20');
-            });
-            const target = items[activeIdx];
-            if (target && pctEl && lblEl) {
-                pctEl.textContent = (target.getAttribute('data-donut-pct') || '0') + '%';
-                lblEl.textContent = target.getAttribute('data-donut-label') || '';
-            }
-        }
-
-        function reset() {
+        svg.closest('.cb-donut-card')?.addEventListener('pointerleave', () => {
             items.forEach((b) => { b.classList.remove('is-active'); b.style.opacity = '1'; });
             circles.forEach((c) => { c.style.opacity = '1'; c.setAttribute('stroke-width', '20'); });
-            if (items[0] && pctEl && lblEl) {
-                pctEl.textContent = (items[0].getAttribute('data-donut-pct') || '0') + '%';
-                lblEl.textContent = items[0].getAttribute('data-donut-label') || '';
-            }
-        }
-
-        const card = svg.closest('.cb-donut-card');
-        if (card) card.addEventListener('pointerleave', reset);
+            setLabel(items[0]);
+        });
     }
 
-    /* Cross-tab sync */
     window.addEventListener('storage', (e) => {
-        if (e.key === STORAGE_PALETTE || e.key === STORAGE_THEME) {
-            const palette = readStore(STORAGE_PALETTE, DEFAULT_PALETTE);
-            const theme = readStore(STORAGE_THEME, DEFAULT_THEME);
-            applyVisualState({ palette: palette, theme: theme }, false);
-        }
+        if (e.key === KEY_PAL || e.key === KEY_THEME) apply({ palette: read(KEY_PAL, 'mono'), theme: read(KEY_THEME, 'dark') }, false);
     });
 
-    function init() {
-        syncControls(getTheme(), getPalette());
+    const init = () => {
+        sync(getTheme(), getPal());
         initPopoverFallback();
-        initNotifications();
-        initNotifPrefs();
-        initTicketSheetTriggers();
-        initCorbelGauges();
-        initHeatmap();
-        initCategoryDonut();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+        const dot = document.getElementById('cb-notif-dot');
+        if (dot?.dataset.latest && read(KEY_NOTIF, '') === dot.dataset.latest) dot.hidden = true;
+        document.querySelectorAll('[data-notif-pref]').forEach((b) => { const v = read('vyze-pref-' + b.dataset.notifPref, null); if (v !== null) b.setAttribute('aria-checked', v); });
+        initSheet(); initGauges(); initHeatmap(); initDonut();
+    };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
 })();

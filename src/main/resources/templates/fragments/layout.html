@@ -1,25 +1,17 @@
 <!DOCTYPE html>
-<html lang="ru" data-skin="corbel" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
     <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}" href="/images/favicon.svg">
-    <script>
+    <script th:fragment="themeBootstrap">
         (function () {
             try {
-                var palette = localStorage.getItem('vyze-palette-v2') || 'mono';
-                var theme = localStorage.getItem('vyze-theme-v2') || 'dark';
-                document.documentElement.setAttribute('data-skin', 'corbel');
-                document.documentElement.setAttribute('data-palette', palette);
-                document.documentElement.setAttribute('data-theme', theme);
-                var meta = document.querySelector('meta[name="color-scheme"]');
-                if (meta) meta.setAttribute('content', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-skin', 'corbel');
-                document.documentElement.setAttribute('data-palette', 'mono');
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
+                var r = document.documentElement, p = localStorage.getItem('vyze-palette-v2') || 'mono', t = localStorage.getItem('vyze-theme-v2') || 'dark';
+                r.dataset.palette = p; r.dataset.theme = t;
+                var m = document.querySelector('meta[name="color-scheme"]'); if (m) m.content = t;
+            } catch (e) { document.documentElement.dataset.palette = 'mono'; document.documentElement.dataset.theme = 'dark'; }
         })();
     </script>
     <title th:text="${title} + ' — Vyze Desk'">Vyze Desk</title>
@@ -27,101 +19,78 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" th:href="@{/css/vyze.css}" href="/css/vyze.css">
-    <link rel="stylesheet" th:href="@{/css/vyze-corbel.css}" href="/css/vyze-corbel.css">
     <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
 </head>
 <body>
 
-<header class="topbar" th:fragment="header(activeTab)">
-    <!-- Soft drifting mesh background -->
-    <div class="cb-mesh cb-only" aria-hidden="true"><i></i><i></i><i></i></div>
+<span th:fragment="brandMark" class="brand-mark" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4H4.5z" fill="currentColor"/></svg>
+</span>
 
-    <!-- Clean 5-button floating dock matching Corbel reference -->
-    <div class="cb-dock-wrap cb-only">
+<th:block th:fragment="themeIcons(size)">
+    <svg class="cb-icon-moon" th:width="${size}" th:height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <svg class="cb-icon-sun" th:width="${size}" th:height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+</th:block>
+
+<th:block th:fragment="paletteOptions(btnClass, swClass)">
+    <button type="button" th:class="${btnClass}" data-set-palette="mono" aria-pressed="true" onclick="setPalette('mono')">
+        <span th:class="${swClass}" aria-hidden="true"><i style="background:#121212"></i><i style="background:#fff"></i><i style="background:#e2e2de"></i><i style="background:#a6a6a1"></i></span><span>Mono</span>
+    </button>
+    <button type="button" th:class="${btnClass}" data-set-palette="pastel" aria-pressed="false" onclick="setPalette('pastel')">
+        <span th:class="${swClass}" aria-hidden="true"><i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i><i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i></span><span>Pastel</span>
+    </button>
+    <button type="button" th:class="${btnClass}" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
+        <span th:class="${swClass}" aria-hidden="true"><i style="background:#173f5f"></i><i style="background:#9fcbef"></i><i style="background:#9fdce0"></i><i style="background:#8fc6d6"></i></span><span>Ocean</span>
+    </button>
+    <button type="button" th:class="${btnClass}" data-set-palette="sage" aria-pressed="false" onclick="setPalette('sage')">
+        <span th:class="${swClass}" aria-hidden="true"><i style="background:#234a3a"></i><i style="background:#bfe0c4"></i><i style="background:#ece2a8"></i><i style="background:#e9c9a7"></i></span><span>Sage</span>
+    </button>
+</th:block>
+
+<header class="topbar" th:fragment="header(activeTab)">
+    <div class="cb-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <div class="cb-dock-wrap">
         <nav class="cb-dock" aria-label="Рабочая область и инструменты">
-            <a th:href="@{/workspace}" class="cb-dock-btn"
-               th:attr="aria-current=${activeTab == 'workspace'} ? 'page' : null"
-               aria-label="Workspace (Доска)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="6" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="16" y="3" width="5" height="15" rx="1.5"/>
-                </svg>
+            <a th:href="@{/workspace}" class="cb-dock-btn" th:attr="aria-current=${activeTab == 'workspace'} ? 'page' : null" aria-label="Workspace (Доска)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="16" y="3" width="5" height="15" rx="1.5"/></svg>
                 <span class="cb-tipr">Workspace</span>
             </a>
-
-            <a th:href="@{/settings}" class="cb-dock-btn"
-               th:attr="aria-current=${activeTab == 'settings'} ? 'page' : null"
-               aria-label="Настройки">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                </svg>
+            <a th:href="@{/settings}" class="cb-dock-btn" th:attr="aria-current=${activeTab == 'settings'} ? 'page' : null" aria-label="Настройки">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 <span class="cb-tipr">Настройки</span>
             </a>
-
-            <a th:href="@{/kb}" class="cb-dock-btn"
-               th:attr="aria-current=${activeTab == 'kb'} ? 'page' : null"
-               aria-label="Help center">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
-                </svg>
+            <a th:href="@{/kb}" class="cb-dock-btn" th:attr="aria-current=${activeTab == 'kb'} ? 'page' : null" aria-label="Help center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
                 <span class="cb-tipr">Help center</span>
             </a>
-
-            <!-- Mobile quick link to tickets -->
-            <a th:href="@{/tickets}" class="cb-dock-btn cb-dock-mobile-only"
-               th:attr="aria-current=${activeTab == 'tickets'} ? 'page' : null"
-               aria-label="Заявки">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/>
-                </svg>
-                <span class="cb-dock-badge"
-                      th:if="${currentUser != null and currentUser.role.staff and globalOpenTicketsCount != null and globalOpenTicketsCount > 0}"
-                      th:text="${globalOpenTicketsCount}">0</span>
+            <a th:href="@{/tickets}" class="cb-dock-btn cb-dock-mobile-only" th:attr="aria-current=${activeTab == 'tickets'} ? 'page' : null" aria-label="Заявки">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
+                <span class="cb-dock-badge" th:if="${currentUser != null and currentUser.role.staff and globalOpenTicketsCount != null and globalOpenTicketsCount > 0}" th:text="${globalOpenTicketsCount}">0</span>
             </a>
-
             <span class="cb-dock-sep" aria-hidden="true"></span>
-
-            <!-- Notifications popover trigger -->
             <button type="button" class="cb-dock-btn" popovertarget="cb-notif-popover" aria-label="Уведомления">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                </svg>
-                <span class="cb-notif-dot" id="cb-notif-dot"
-                      th:if="${recentNotifications != null and !#lists.isEmpty(recentNotifications)}"
-                      th:attr="data-latest=${recentNotifications[0].id}"
-                      aria-hidden="true"></span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span class="cb-notif-dot" id="cb-notif-dot" th:if="${recentNotifications != null and !#lists.isEmpty(recentNotifications)}" th:attr="data-latest=${recentNotifications[0].id}" aria-hidden="true"></span>
                 <span class="cb-tipr">Уведомления</span>
             </button>
-
-            <!-- Light / Dark theme toggle -->
             <button type="button" class="cb-dock-btn" onclick="toggleTheme(this)" aria-label="Переключить тему">
-                <svg class="cb-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-                <svg class="cb-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-                </svg>
+                <th:block th:replace="~{fragments/layout :: themeIcons(18)}"></th:block>
                 <span class="cb-tipr">Тема</span>
             </button>
         </nav>
     </div>
 
-    <!-- Notifications Popover -->
-    <div id="cb-notif-popover" popover="auto" class="cb-only cb-popover-panel" aria-label="Уведомления">
+    <div id="cb-notif-popover" popover="auto" class="cb-popover-panel" aria-label="Уведомления">
         <div class="cb-pop-head">
             <span class="cb-pop-title">Уведомления</span>
             <button type="button" class="cb-link-btn" onclick="markNotificationsRead()">Прочитано</button>
         </div>
         <div class="cb-notif-list">
-            <div th:if="${recentNotifications == null or #lists.isEmpty(recentNotifications)}" class="muted" style="padding:18px 8px;text-align:center;font-size:13px;">
-                Новых событий пока нет.
-            </div>
-            <a th:each="n : ${recentNotifications}"
-               th:href="@{/tickets/{id}(id=${n.ticket.id})}"
-               class="cb-notif-item">
+            <div th:if="${recentNotifications == null or #lists.isEmpty(recentNotifications)}" class="muted" style="padding:18px 8px;text-align:center;font-size:13px;">Новых событий пока нет.</div>
+            <a th:each="n : ${recentNotifications}" th:href="@{/tickets/{id}(id=${n.ticket.id})}" class="cb-notif-item">
                 <span class="cb-notif-ico" aria-hidden="true">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/>
-                    </svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
                 </span>
                 <span class="cb-notif-body">
                     <b th:text="${n.ticket.ticketNumber} + ' · ' + ${n.eventType.displayName}">Событие</b>
@@ -132,8 +101,7 @@
         </div>
     </div>
 
-    <!-- User Account & Quick Palette Popover -->
-    <div id="cb-user-popover" popover="auto" class="cb-only cb-popover-panel cb-user-popover" th:if="${currentUser != null}" aria-label="Профиль пользователя">
+    <div id="cb-user-popover" popover="auto" class="cb-popover-panel cb-user-popover" th:if="${currentUser != null}" aria-label="Профиль пользователя">
         <div class="cb-user-pop-head">
             <span class="cb-av cb-av-lg" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
             <div style="min-width:0;">
@@ -142,57 +110,22 @@
                 <div class="muted" style="font-size:11.5px;word-break:break-all;" th:text="${currentUser.effectiveEmail}">email</div>
             </div>
         </div>
-
         <div class="cb-pop-section" style="margin-top:0;padding-top:10px;border-top:0;">
             <span class="cb-pop-label">Палитра</span>
             <div class="cb-pal-grid" role="group" aria-label="Палитра">
-                <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="true" onclick="setPalette('mono')">
-                    <span class="cb-swatch-grid" aria-hidden="true">
-                        <i style="background:#121212"></i><i style="background:#ffffff"></i>
-                        <i style="background:#e2e2de"></i><i style="background:#a6a6a1"></i>
-                    </span>
-                    <span>Mono</span>
-                </button>
-                <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="false" onclick="setPalette('pastel')">
-                    <span class="cb-swatch-grid" aria-hidden="true">
-                        <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
-                        <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
-                    </span>
-                    <span>Pastel</span>
-                </button>
-                <button type="button" class="cb-pal-opt" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
-                    <span class="cb-swatch-grid" aria-hidden="true">
-                        <i style="background:#173f5f"></i><i style="background:#9fcbef"></i>
-                        <i style="background:#9fdce0"></i><i style="background:#8fc6d6"></i>
-                    </span>
-                    <span>Ocean</span>
-                </button>
-                <button type="button" class="cb-pal-opt" data-set-palette="sage" aria-pressed="false" onclick="setPalette('sage')">
-                    <span class="cb-swatch-grid" aria-hidden="true">
-                        <i style="background:#234a3a"></i><i style="background:#bfe0c4"></i>
-                        <i style="background:#ece2a8"></i><i style="background:#e9c9a7"></i>
-                    </span>
-                    <span>Sage</span>
-                </button>
+                <th:block th:replace="~{fragments/layout :: paletteOptions('cb-pal-opt', 'cb-swatch-grid')}"></th:block>
             </div>
         </div>
-
         <div class="cb-user-pop-links" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--cb-line);">
             <a th:href="@{/settings}" class="cb-menu-item">Настройки профиля</a>
             <a th:href="@{/workspace}" class="cb-menu-item">Рабочая доска (Workspace)</a>
-            <form th:action="@{/logout}" method="post" style="margin:0;">
-                <button type="submit" class="cb-menu-item cb-menu-danger">Выйти из системы</button>
-            </form>
+            <form th:action="@{/logout}" method="post" style="margin:0;"><button type="submit" class="cb-menu-item cb-menu-danger">Выйти из системы</button></form>
         </div>
     </div>
 
     <div class="topbar-inner">
         <a th:href="@{/tickets}" class="brand">
-            <span class="brand-mark" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4H4.5z" fill="currentColor"/>
-                </svg>
-            </span>
+            <span th:replace="~{fragments/layout :: brandMark}"></span>
             <div>
                 <div class="brand-name">Vyze Desk</div>
                 <div class="brand-sub">Service Desk &amp; CMDB</div>
@@ -202,55 +135,27 @@
         <nav class="nav-links" aria-label="Основная навигация">
             <a th:href="@{/tickets}" class="nav-link" th:classappend="${activeTab == 'tickets'} ? ' active' : ''">
                 <span th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Мои заявки' : 'Заявки'">Заявки</span>
-                <span class="cb-nav-count cb-only"
-                      th:if="${currentUser != null and currentUser.role.staff and globalOpenTicketsCount != null and globalOpenTicketsCount > 0}"
-                      th:text="${globalOpenTicketsCount}">0</span>
+                <span class="cb-nav-count" th:if="${currentUser != null and currentUser.role.staff and globalOpenTicketsCount != null and globalOpenTicketsCount > 0}" th:text="${globalOpenTicketsCount}">0</span>
             </a>
-            <a th:if="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}"
-               th:href="@{/tickets/new}" class="nav-link" th:classappend="${activeTab == 'new'} ? ' active' : ''">+ Создать заявку</a>
-            <a th:href="@{/kb}" class="nav-link" th:classappend="${activeTab == 'kb'} ? ' active' : ''"
-               th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Помощь' : 'База знаний'">Помощь</a>
-            <a th:if="${currentUser != null and currentUser.role.staff}"
-               th:href="@{/cmdb}" class="nav-link" th:classappend="${activeTab == 'cmdb'} ? ' active' : ''">CMDB</a>
-            <a th:if="${currentUser != null and currentUser.role.staff}"
-               th:href="@{/telegram-sim}" class="nav-link" th:classappend="${activeTab == 'tg'} ? ' active' : ''">Telegram-бот</a>
-            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}"
-               th:href="@{/rules}" class="nav-link" th:classappend="${activeTab == 'rules'} ? ' active' : ''">Правила</a>
-            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}"
-               th:href="@{/analytics}" class="nav-link" th:classappend="${activeTab == 'analytics'} ? ' active' : ''">Аналитика SLA/KPI</a>
+            <a th:if="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}" th:href="@{/tickets/new}" class="nav-link" th:classappend="${activeTab == 'new'} ? ' active' : ''">+ Создать заявку</a>
+            <a th:href="@{/kb}" class="nav-link" th:classappend="${activeTab == 'kb'} ? ' active' : ''" th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Помощь' : 'База знаний'">Помощь</a>
+            <a th:if="${currentUser != null and currentUser.role.staff}" th:href="@{/cmdb}" class="nav-link" th:classappend="${activeTab == 'cmdb'} ? ' active' : ''">CMDB</a>
+            <a th:if="${currentUser != null and currentUser.role.staff}" th:href="@{/telegram-sim}" class="nav-link" th:classappend="${activeTab == 'tg'} ? ' active' : ''">Telegram-бот</a>
+            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}" th:href="@{/rules}" class="nav-link" th:classappend="${activeTab == 'rules'} ? ' active' : ''">Правила</a>
+            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}" th:href="@{/analytics}" class="nav-link" th:classappend="${activeTab == 'analytics'} ? ' active' : ''">Аналитика SLA/KPI</a>
         </nav>
 
         <div class="topbar-right">
-            <!-- Live node status pill (visible to everyone) -->
-            <div class="cb-live-pill cb-only"
-                 th:if="${currentUser != null}"
-                 th:classappend="${activeOutages != null and !#lists.isEmpty(activeOutages)} ? ' is-alert' : ''"
-                 title="Статус инфраструктуры">
+            <div class="cb-live-pill" th:if="${currentUser != null}" th:classappend="${activeOutages != null and !#lists.isEmpty(activeOutages)} ? ' is-alert' : ''" title="Статус инфраструктуры">
                 <span class="cb-ping" aria-hidden="true"></span>
                 <span class="tabular" th:text="${monitoredUpCount} + '/' + ${monitoredTotalCount}">5/5</span>
                 <span class="cb-live-text">узлов онлайн</span>
             </div>
-
-            <!-- Team avatar stack -->
-            <div class="cb-team-stack cb-only" th:if="${teamUsers != null and !#lists.isEmpty(teamUsers)}"
-                 th:attr="aria-label='Команда в системе: ' + ${#lists.size(teamUsers)} + ' чел.'"
-                 th:title="'В системе ' + ${#lists.size(teamUsers)} + ' чел.'">
-                <span class="cb-av cb-av-ring"
-                      th:each="u, stat : ${teamUsers}"
-                      th:if="${stat.index < 3}"
-                      th:style="|--h:${stat.index == 0 ? 206 : (stat.index == 1 ? 162 : 18)}|"
-                      th:title="${u.fullName} + ' — ' + ${u.role.displayName}"
-                      th:text="${u.initials}">АП</span>
-                <span class="cb-team-more"
-                      th:if="${#lists.size(teamUsers) > 3}"
-                      th:text="'+' + (${#lists.size(teamUsers)} - 3)">+3</span>
+            <div class="cb-team-stack" th:if="${teamUsers != null and !#lists.isEmpty(teamUsers)}" th:attr="aria-label='Команда в системе: ' + ${#lists.size(teamUsers)} + ' чел.'" th:title="'В системе ' + ${#lists.size(teamUsers)} + ' чел.'">
+                <span class="cb-av cb-av-ring" th:each="u, stat : ${teamUsers}" th:if="${stat.index < 3}" th:style="|--h:${stat.index == 0 ? 206 : (stat.index == 1 ? 162 : 18)}|" th:title="${u.fullName} + ' — ' + ${u.role.displayName}" th:text="${u.initials}">АП</span>
+                <span class="cb-team-more" th:if="${#lists.size(teamUsers) > 3}" th:text="'+' + (${#lists.size(teamUsers)} - 3)">+3</span>
             </div>
-
-            <!-- Current user avatar trigger -->
-            <button type="button" class="cb-avatar-btn cb-only" popovertarget="cb-user-popover"
-                    th:if="${currentUser != null}"
-                    th:title="${currentUser.fullName} + ' (' + ${currentUser.role.displayName} + ')'"
-                    aria-label="Меню пользователя">
+            <button type="button" class="cb-avatar-btn" popovertarget="cb-user-popover" th:if="${currentUser != null}" th:title="${currentUser.fullName} + ' (' + ${currentUser.role.displayName} + ')'" aria-label="Меню пользователя">
                 <span class="cb-av cb-av-md" style="--h:206" th:text="${currentUser.initials}">ЕВ</span>
             </button>
         </div>
@@ -268,18 +173,14 @@
     </div>
 </header>
 
-<!-- Native modal side sheet for tickets (shared by /tickets and /workspace) -->
 <dialog id="cb-ticket-sheet" class="cb-sheet" closedby="any" aria-labelledby="cb-sheet-title" th:fragment="ticketSheetModal">
     <div id="cb-ticket-sheet-content" class="cb-sheet-inner">
-        <div class="cb-sheet-loading">
-            <h1 id="cb-sheet-title" style="font-size:18px;margin:0;">Загрузка заявки…</h1>
-        </div>
+        <div class="cb-sheet-loading"><h1 id="cb-sheet-title" style="font-size:18px;margin:0;">Загрузка заявки…</h1></div>
     </div>
 </dialog>
 
 <div th:fragment="themeScript">
     <script th:src="@{/js/vyze-theme.js}" src="/js/vyze-theme.js"></script>
 </div>
-
 </body>
 </html>

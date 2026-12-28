@@ -33,9 +33,8 @@ public class SettingsController {
 
     @GetMapping
     public String index(@RequestParam(required = false, defaultValue = "profile") String tab,
-                        Principal principal,
+                        @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                         Model model) {
-        UserAccount me = principal != null ? userRepo.findByUsername(principal.getName()).orElse(null) : null;
         boolean isStaff = me != null && me.getRole().isStaff();
         if ("team".equals(tab) && !isStaff) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Раздел команды доступен только сотрудникам ИТ и руководителю.");
@@ -57,9 +56,9 @@ public class SettingsController {
                                 @RequestParam(required = false) String email,
                                 @RequestParam(required = false) String department,
                                 @RequestParam(required = false) String telegramChatId,
-                                Principal principal,
+                                @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                                 RedirectAttributes ra) {
-        if (principal == null) {
+        if (me == null) {
             return "redirect:/login";
         }
         String cleanName = fullName != null ? fullName.trim() : "";
@@ -82,7 +81,6 @@ public class SettingsController {
             ra.addFlashAttribute("error", "Укажите корректный email.");
             return "redirect:/settings?tab=profile";
         }
-        UserAccount me = userRepo.findByUsername(principal.getName()).orElseThrow();
         me.setFullName(cleanName);
         me.setEmail(cleanEmail);
         if (cleanDept != null) {

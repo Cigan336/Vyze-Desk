@@ -3,6 +3,7 @@ package site.govana.vyzedesk.web;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import site.govana.vyzedesk.domain.Role;
@@ -10,9 +11,7 @@ import site.govana.vyzedesk.domain.Ticket;
 import site.govana.vyzedesk.domain.TicketStatus;
 import site.govana.vyzedesk.domain.UserAccount;
 import site.govana.vyzedesk.repository.TicketRepository;
-import site.govana.vyzedesk.repository.UserAccountRepository;
 
-import java.security.Principal;
 import java.util.List;
 
 @Controller
@@ -20,18 +19,15 @@ import java.util.List;
 public class WorkspaceController {
 
     private final TicketRepository ticketRepo;
-    private final UserAccountRepository userRepo;
 
-    public WorkspaceController(TicketRepository ticketRepo, UserAccountRepository userRepo) {
+    public WorkspaceController(TicketRepository ticketRepo) {
         this.ticketRepo = ticketRepo;
-        this.userRepo = userRepo;
     }
 
     @GetMapping
     public String board(@RequestParam(required = false, defaultValue = "false") boolean mine,
-                        Principal principal,
+                        @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                         Model model) {
-        UserAccount me = principal != null ? userRepo.findByUsername(principal.getName()).orElse(null) : null;
         boolean isEmployee = me != null && me.getRole() == Role.EMPLOYEE;
 
         List<Ticket> tickets = isEmployee

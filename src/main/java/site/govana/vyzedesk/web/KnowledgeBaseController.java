@@ -8,10 +8,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import site.govana.vyzedesk.domain.KnowledgeArticle;
 import site.govana.vyzedesk.domain.TicketCategory;
 import site.govana.vyzedesk.domain.UserAccount;
-import site.govana.vyzedesk.repository.UserAccountRepository;
 import site.govana.vyzedesk.service.KnowledgeBaseService;
 
-import java.security.Principal;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -20,11 +18,9 @@ import java.util.Set;
 public class KnowledgeBaseController {
 
     private final KnowledgeBaseService kbService;
-    private final UserAccountRepository userRepo;
 
-    public KnowledgeBaseController(KnowledgeBaseService kbService, UserAccountRepository userRepo) {
+    public KnowledgeBaseController(KnowledgeBaseService kbService) {
         this.kbService = kbService;
-        this.userRepo = userRepo;
     }
 
     @GetMapping
@@ -57,9 +53,8 @@ public class KnowledgeBaseController {
                          @RequestParam TicketCategory category,
                          @RequestParam String content,
                          @RequestParam(required = false) String keywords,
-                         Principal principal,
+                         @ModelAttribute(name = "currentUser", binding = false) UserAccount author,
                          RedirectAttributes ra) {
-        UserAccount author = findUser(principal);
         try {
             KnowledgeArticle article = kbService.createArticle(title, category, content, keywords, author);
             ra.addFlashAttribute("success", "Статья «" + article.getTitle() + "» опубликована в Базе знаний.");
@@ -71,8 +66,9 @@ public class KnowledgeBaseController {
     }
 
     @PostMapping("/from-ticket/{ticketId}")
-    public String createFromTicket(@PathVariable Long ticketId, Principal principal, RedirectAttributes ra) {
-        UserAccount author = findUser(principal);
+    public String createFromTicket(@PathVariable Long ticketId,
+                                   @ModelAttribute(name = "currentUser", binding = false) UserAccount author,
+                                   RedirectAttributes ra) {
         try {
             KnowledgeArticle article = kbService.createFromTicket(ticketId, author);
             ra.addFlashAttribute("success", "Создана статья Базы знаний из решённой заявки.");
@@ -99,9 +95,5 @@ public class KnowledgeBaseController {
         session.setAttribute("kbHelpfulVoted", voted);
         ra.addFlashAttribute("success", "Спасибо за отзыв — это помогает улучшать базу знаний!");
         return "redirect:/kb/" + id;
-    }
-
-    private UserAccount findUser(Principal principal) {
-        return principal != null ? userRepo.findByUsername(principal.getName()).orElse(null) : null;
     }
 }

@@ -9,31 +9,26 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 import site.govana.vyzedesk.domain.UserAccount;
-import site.govana.vyzedesk.repository.UserAccountRepository;
 import site.govana.vyzedesk.service.AttachmentService;
 
 import java.nio.charset.StandardCharsets;
-import java.security.Principal;
 
 @Controller
 public class AttachmentController {
 
     private final AttachmentService attachmentService;
-    private final UserAccountRepository userRepo;
 
-    public AttachmentController(AttachmentService attachmentService, UserAccountRepository userRepo) {
+    public AttachmentController(AttachmentService attachmentService) {
         this.attachmentService = attachmentService;
-        this.userRepo = userRepo;
     }
 
     @GetMapping("/attachments/{id}")
-    public ResponseEntity<Resource> download(@PathVariable Long id, Principal principal) {
-        UserAccount viewer = principal != null
-                ? userRepo.findByUsername(principal.getName()).orElse(null)
-                : null;
+    public ResponseEntity<Resource> download(@PathVariable Long id,
+                                             @ModelAttribute(name = "currentUser", binding = false) UserAccount viewer) {
         AttachmentService.LoadedAttachment loaded;
         try {
             loaded = attachmentService.loadAsResource(id, viewer);

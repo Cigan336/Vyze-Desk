@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-skin="corbel" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Заявки')}"></head>
 <body>
 <div class="app-shell">
@@ -12,7 +12,7 @@
                 <p class="muted" th:text="${isEmployee} ? 'Нажмите на заявку, чтобы открыть боковую панель с этапами и чатом.' : 'Авто-диспетчеризация, контекст CMDB и выезжающая карточка тикета сбоку.'">Описание</p>
             </div>
             <div class="row">
-                <a th:href="@{/workspace}" class="btn cb-only">Открыть доску</a>
+                <a th:href="@{/workspace}" class="btn">Открыть доску</a>
                 <a th:if="${isEmployee}" th:href="@{/tickets/new}" class="btn btn-primary">+ Создать заявку</a>
             </div>
         </div>

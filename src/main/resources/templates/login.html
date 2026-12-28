@@ -1,33 +1,16 @@
 <!DOCTYPE html>
-<html lang="ru" data-skin="corbel" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
     <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}" href="/images/favicon.svg">
-    <script>
-        (function () {
-            try {
-                var palette = localStorage.getItem('vyze-palette-v2') || 'mono';
-                var theme = localStorage.getItem('vyze-theme-v2') || 'dark';
-                document.documentElement.setAttribute('data-skin', 'corbel');
-                document.documentElement.setAttribute('data-palette', palette);
-                document.documentElement.setAttribute('data-theme', theme);
-                var meta = document.querySelector('meta[name="color-scheme"]');
-                if (meta) meta.setAttribute('content', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-skin', 'corbel');
-                document.documentElement.setAttribute('data-palette', 'mono');
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
+    <script th:replace="~{fragments/layout :: themeBootstrap}"></script>
     <title>Вход — Vyze Desk</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" th:href="@{/css/vyze.css}" href="/css/vyze.css">
-    <link rel="stylesheet" th:href="@{/css/vyze-corbel.css}" href="/css/vyze-corbel.css">
 </head>
 <body class="login-page">
 <div class="cb-mesh" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -35,11 +18,7 @@
 <div class="login-shell">
     <div class="login-topbar">
         <div class="brand">
-            <span class="brand-mark" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4H4.5z" fill="currentColor"/>
-                </svg>
-            </span>
+            <span th:replace="~{fragments/layout :: brandMark}"></span>
             <div>
                 <div class="brand-name">Vyze Desk</div>
                 <div class="brand-sub">Service Desk &amp; CMDB</div>
@@ -48,43 +27,10 @@
 
         <div class="cb-login-controls">
             <div class="cb-login-palettes" role="group" aria-label="Палитра оформления">
-                <button type="button" class="cb-login-pal-btn" data-set-palette="mono" aria-pressed="true" onclick="setPalette('mono')">
-                    <span class="cb-mini-sw" aria-hidden="true">
-                        <i style="background:#121212"></i><i style="background:#ffffff"></i>
-                        <i style="background:#cfcfca"></i><i style="background:#8e8e89"></i>
-                    </span>
-                    <span>Mono</span>
-                </button>
-                <button type="button" class="cb-login-pal-btn" data-set-palette="pastel" aria-pressed="false" onclick="setPalette('pastel')">
-                    <span class="cb-mini-sw" aria-hidden="true">
-                        <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
-                        <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
-                    </span>
-                    <span>Pastel</span>
-                </button>
-                <button type="button" class="cb-login-pal-btn" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
-                    <span class="cb-mini-sw" aria-hidden="true">
-                        <i style="background:#173f5f"></i><i style="background:#9fcbef"></i>
-                        <i style="background:#9fdce0"></i><i style="background:#8fc6d6"></i>
-                    </span>
-                    <span>Ocean</span>
-                </button>
-                <button type="button" class="cb-login-pal-btn" data-set-palette="sage" aria-pressed="false" onclick="setPalette('sage')">
-                    <span class="cb-mini-sw" aria-hidden="true">
-                        <i style="background:#234a3a"></i><i style="background:#bfe0c4"></i>
-                        <i style="background:#ece2a8"></i><i style="background:#e9c9a7"></i>
-                    </span>
-                    <span>Sage</span>
-                </button>
+                <th:block th:replace="~{fragments/layout :: paletteOptions('cb-login-pal-btn', 'cb-mini-sw')}"></th:block>
             </div>
-
             <button type="button" class="btn btn-sm cb-theme-btn" id="themeToggle" onclick="toggleTheme(this)" aria-label="Переключить тему">
-                <svg class="cb-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-                <svg class="cb-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-                </svg>
+                <th:block th:replace="~{fragments/layout :: themeIcons(14)}"></th:block>
                 <span class="theme-label">Светлая</span>
             </button>
         </div>
@@ -93,7 +39,7 @@
     <div class="login-grid">
         <section class="gd-panel login-card">
             <h1 class="page-title">Вход в систему</h1>
-            <p class="muted" style="margin-bottom: 20px;">Автоматизированная поддержка пользователей с интегрированной базой ИТ-инфраструктуры.</p>
+            <p class="muted" style="margin-bottom:20px;">Автоматизированная поддержка пользователей с интегрированной базой ИТ-инфраструктуры.</p>
 
             <div th:if="${param.error}" class="alert alert-error">Неверный логин или пароль.</div>
             <div th:if="${param.logout}" class="alert alert-info">Вы вышли из системы.</div>
@@ -113,45 +59,34 @@
 
         <section class="gd-panel gd-panel--recessed login-card">
             <h2 class="panel-title">Быстрый демо-вход (1 клик)</h2>
-            <p class="muted" style="margin-bottom: 16px;">Выберите роль, чтобы проверить сценарии работы без ручного ввода пароля (пароль для всех: <code>demo123</code>).</p>
+            <p class="muted" style="margin-bottom:16px;">Выберите роль, чтобы проверить сценарии работы без ручного ввода пароля (пароль для всех: <code>demo123</code>).</p>
 
             <div class="demo-grid">
                 <form th:action="@{/login}" method="post">
-                    <input type="hidden" name="username" value="ivanov">
-                    <input type="hidden" name="password" value="demo123">
+                    <input type="hidden" name="username" value="ivanov"><input type="hidden" name="password" value="demo123">
                     <button type="submit" class="demo-card">
-                        <span class="demo-role">Сотрудник</span>
-                        <span class="demo-name">Иван Иванов</span>
+                        <span class="demo-role">Сотрудник</span><span class="demo-name">Иван Иванов</span>
                         <span class="demo-desc">Создание заявок с авто-прикреплением ПК PC-ACC-014 и оценка CSAT</span>
                     </button>
                 </form>
-
                 <form th:action="@{/login}" method="post">
-                    <input type="hidden" name="username" value="petrov">
-                    <input type="hidden" name="password" value="demo123">
+                    <input type="hidden" name="username" value="petrov"><input type="hidden" name="password" value="demo123">
                     <button type="submit" class="demo-card">
-                        <span class="demo-role">Инженер L2</span>
-                        <span class="demo-name">Алексей Петров</span>
+                        <span class="demo-role">Инженер L2</span><span class="demo-name">Алексей Петров</span>
                         <span class="demo-desc">Рабочие станции, эскалация на L3, трудозатраты и Telegram-симулятор</span>
                     </button>
                 </form>
-
                 <form th:action="@{/login}" method="post">
-                    <input type="hidden" name="username" value="kuznetsov">
-                    <input type="hidden" name="password" value="demo123">
+                    <input type="hidden" name="username" value="kuznetsov"><input type="hidden" name="password" value="demo123">
                     <button type="submit" class="demo-card">
-                        <span class="demo-role">Старший инженер L3</span>
-                        <span class="demo-name">Сергей Кузнецов</span>
+                        <span class="demo-role">Старший инженер L3</span><span class="demo-name">Сергей Кузнецов</span>
                         <span class="demo-desc">Серверы, эскалации и проактивные инциденты мониторинга</span>
                     </button>
                 </form>
-
                 <form th:action="@{/login}" method="post">
-                    <input type="hidden" name="username" value="director">
-                    <input type="hidden" name="password" value="demo123">
+                    <input type="hidden" name="username" value="director"><input type="hidden" name="password" value="demo123">
                     <button type="submit" class="demo-card">
-                        <span class="demo-role">ИТ-руководитель</span>
-                        <span class="demo-name">Елена Волкова</span>
+                        <span class="demo-role">ИТ-руководитель</span><span class="demo-name">Елена Волкова</span>
                         <span class="demo-desc">Дашборд SLA/KPI, правила маршрутизации, CMDB и все заявки</span>
                     </button>
                 </form>

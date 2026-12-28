@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-skin="corbel" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-palette="mono" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Настройки')}"></head>
 <body>
 <div class="app-shell">
@@ -91,34 +91,7 @@
                         <div class="muted" style="font-size:12.5px;">Серенькая Mono по умолчанию — статусы SLA сохраняют смысл в каждой палитре.</div>
                     </div>
                     <div class="cb-pal-grid cb-pal-grid-wide" role="group" aria-label="Палитра">
-                        <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="true" onclick="setPalette('mono')">
-                            <span class="cb-swatch-grid" aria-hidden="true">
-                                <i style="background:#121212"></i><i style="background:#ffffff"></i>
-                                <i style="background:#e2e2de"></i><i style="background:#a6a6a1"></i>
-                            </span>
-                            <span>Mono</span>
-                        </button>
-                        <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="false" onclick="setPalette('pastel')">
-                            <span class="cb-swatch-grid" aria-hidden="true">
-                                <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
-                                <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
-                            </span>
-                            <span>Pastel</span>
-                        </button>
-                        <button type="button" class="cb-pal-opt" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
-                            <span class="cb-swatch-grid" aria-hidden="true">
-                                <i style="background:#173f5f"></i><i style="background:#9fcbef"></i>
-                                <i style="background:#9fdce0"></i><i style="background:#8fc6d6"></i>
-                            </span>
-                            <span>Ocean</span>
-                        </button>
-                        <button type="button" class="cb-pal-opt" data-set-palette="sage" aria-pressed="false" onclick="setPalette('sage')">
-                            <span class="cb-swatch-grid" aria-hidden="true">
-                                <i style="background:#234a3a"></i><i style="background:#bfe0c4"></i>
-                                <i style="background:#ece2a8"></i><i style="background:#e9c9a7"></i>
-                            </span>
-                            <span>Sage</span>
-                        </button>
+                        <th:block th:replace="~{fragments/layout :: paletteOptions('cb-pal-opt', 'cb-swatch-grid')}"></th:block>
                     </div>
                 </div>
             </section>

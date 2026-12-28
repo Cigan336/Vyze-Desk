@@ -11,13 +11,11 @@ import site.govana.vyzedesk.domain.*;
 import site.govana.vyzedesk.repository.AssetRepository;
 import site.govana.vyzedesk.repository.TicketEventRepository;
 import site.govana.vyzedesk.repository.TicketRepository;
-import site.govana.vyzedesk.repository.UserAccountRepository;
 import site.govana.vyzedesk.service.AttachmentService;
 import site.govana.vyzedesk.service.AutoDispatchService;
 import site.govana.vyzedesk.service.TicketChatService;
 import site.govana.vyzedesk.service.TicketWorkflowService;
 
-import java.security.Principal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +28,6 @@ public class TicketController {
     private final TicketRepository ticketRepo;
     private final TicketEventRepository eventRepo;
     private final AssetRepository assetRepo;
-    private final UserAccountRepository userRepo;
     private final AutoDispatchService autoDispatchService;
     private final TicketWorkflowService workflowService;
     private final TicketChatService chatService;
@@ -39,7 +36,6 @@ public class TicketController {
     public TicketController(TicketRepository ticketRepo,
                             TicketEventRepository eventRepo,
                             AssetRepository assetRepo,
-                            UserAccountRepository userRepo,
                             AutoDispatchService autoDispatchService,
                             TicketWorkflowService workflowService,
                             TicketChatService chatService,
@@ -47,7 +43,6 @@ public class TicketController {
         this.ticketRepo = ticketRepo;
         this.eventRepo = eventRepo;
         this.assetRepo = assetRepo;
-        this.userRepo = userRepo;
         this.autoDispatchService = autoDispatchService;
         this.workflowService = workflowService;
         this.chatService = chatService;
@@ -60,9 +55,8 @@ public class TicketController {
                        @RequestParam(required = false) TicketPriority priority,
                        @RequestParam(required = false) String q,
                        @RequestParam(required = false, defaultValue = "false") boolean mine,
-                       Principal principal,
+                       @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                        Model model) {
-        UserAccount me = findUser(principal);
         List<Ticket> baseTickets = (me != null && me.getRole() == Role.EMPLOYEE)
                 ? ticketRepo.findByRequesterOrderByCreatedAtDesc(me)
                 : ticketRepo.findAllByOrderByCreatedAtDesc();
@@ -124,8 +118,7 @@ public class TicketController {
     }
 
     @GetMapping("/new")
-    public String createForm(Principal principal, Model model) {
-        UserAccount me = findUser(principal);
+    public String createForm(@ModelAttribute(name = "currentUser", binding = false) UserAccount me, Model model) {
         List<Asset> myAssets = me != null ? assetRepo.findByOwnerOrderByAssetTypeAsc(me) : List.of();
         model.addAttribute("categories", TicketCategory.values());
         model.addAttribute("myAsset", myAssets.isEmpty() ? null : myAssets.getFirst());
@@ -137,9 +130,8 @@ public class TicketController {
                          @RequestParam String description,
                          @RequestParam TicketCategory category,
                          @RequestParam(value = "file", required = false) MultipartFile file,
-                         Principal principal,
+                         @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                          RedirectAttributes ra) {
-        UserAccount me = findUser(principal);
         String cleanTitle = title != null ? title.trim() : "";
         String cleanDesc = description != null ? description.trim() : "";
         if (cleanTitle.isBlank() || cleanDesc.isBlank()) {
@@ -168,8 +160,7 @@ public class TicketController {
     }
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable Long id, Principal principal, Model model) {
-        UserAccount me = findUser(principal);
+    public String detail(@PathVariable Long id, @ModelAttribute(name = "currentUser", binding = false) UserAccount me, Model model) {
         Ticket ticket = workflowService.getTicket(id);
         enforceTicketAccess(ticket, me);
         model.addAttribute("ticket", ticket);
@@ -184,9 +175,8 @@ public class TicketController {
     @GetMapping("/{id}/drawer")
     public String drawer(@PathVariable Long id,
                          @RequestParam(required = false, defaultValue = "tickets") String returnTo,
-                         Principal principal,
+                         @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                          Model model) {
-        UserAccount me = findUser(principal);
         Ticket ticket = workflowService.getTicket(id);
         enforceTicketAccess(ticket, me);
         int stepIndex = switch (ticket.getStatus()) {
@@ -208,8 +198,7 @@ public class TicketController {
     }
 
     @GetMapping("/{id}/chat")
-    public String chatMessages(@PathVariable Long id, Principal principal, Model model) {
-        UserAccount me = findUser(principal);
+    public String chatMessages(@PathVariable Long id, @ModelAttribute(name = "currentUser", binding = false) UserAccount me, Model model) {
         Ticket ticket = workflowService.getTicket(id);
         enforceTicketAccess(ticket, me);
         model.addAttribute("chatMessages", chatService.getMessages(id, me));
@@ -222,10 +211,9 @@ public class TicketController {
                                   @RequestParam(value = "content", required = false, defaultValue = "") String content,
                                   @RequestParam(value = "file", required = false) MultipartFile file,
                                   @RequestHeader(value = "HX-Request", required = false) String hxRequest,
-                                  Principal principal,
+                                  @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                                   RedirectAttributes ra,
                                   Model model) {
-        UserAccount me = findUser(principal);
         Ticket ticket = workflowService.getTicket(id);
         enforceTicketAccess(ticket, me);
         try {
@@ -255,10 +243,10 @@ public class TicketController {
     @PostMapping("/{id}/take")
     public String take(@PathVariable Long id,
                        @RequestParam(required = false) String returnTo,
-                       Principal principal,
+                       @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                        RedirectAttributes ra) {
         try {
-            workflowService.takeInProgress(id, findUser(principal));
+            workflowService.takeInProgress(id, me);
             ra.addFlashAttribute("success", "Заявка взята в работу.");
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -271,10 +259,10 @@ public class TicketController {
                           @RequestParam String text,
                           @RequestParam(required = false, defaultValue = "0") Integer minutesSpent,
                           @RequestParam(required = false) String returnTo,
-                          Principal principal,
+                          @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                           RedirectAttributes ra) {
         try {
-            workflowService.addComment(id, findUser(principal), text, minutesSpent);
+            workflowService.addComment(id, me, text, minutesSpent);
             ra.addFlashAttribute("success", "Комментарий добавлен.");
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -286,10 +274,10 @@ public class TicketController {
     public String escalate(@PathVariable Long id,
                            @RequestParam(required = false) String reason,
                            @RequestParam(required = false) String returnTo,
-                           Principal principal,
+                           @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                            RedirectAttributes ra) {
         try {
-            Ticket t = workflowService.escalateToL3(id, findUser(principal), reason);
+            Ticket t = workflowService.escalateToL3(id, me, reason);
             ra.addFlashAttribute("success", "Заявка эскалирована на L3 ("
                     + (t.getAssignee() != null ? t.getAssignee().getFullName() : "очередь L3") + ").");
         } catch (RuntimeException ex) {
@@ -302,10 +290,10 @@ public class TicketController {
     public String waitUser(@PathVariable Long id,
                            @RequestParam(required = false) String question,
                            @RequestParam(required = false) String returnTo,
-                           Principal principal,
+                           @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                            RedirectAttributes ra) {
         try {
-            workflowService.markWaitingUser(id, findUser(principal), question);
+            workflowService.markWaitingUser(id, me, question);
             ra.addFlashAttribute("success", "Таймер SLA поставлен на паузу. Ожидается ответ сотрудника в чате.");
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -318,10 +306,10 @@ public class TicketController {
                           @RequestParam(required = false) String note,
                           @RequestParam(required = false, defaultValue = "0") Integer minutesSpent,
                           @RequestParam(required = false) String returnTo,
-                          Principal principal,
+                          @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                           RedirectAttributes ra) {
         try {
-            workflowService.resolveTicket(id, findUser(principal), note, minutesSpent);
+            workflowService.resolveTicket(id, me, note, minutesSpent);
             ra.addFlashAttribute("success", "Заявка отмечена как решённая. Ожидает оценки CSAT от сотрудника.");
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
@@ -334,9 +322,8 @@ public class TicketController {
                        @RequestParam int rating,
                        @RequestParam(required = false) String comment,
                        @RequestParam(required = false) String returnTo,
-                       Principal principal,
+                       @ModelAttribute(name = "currentUser", binding = false) UserAccount me,
                        RedirectAttributes ra) {
-        UserAccount me = findUser(principal);
         Ticket ticket = workflowService.getTicket(id);
         enforceTicketAccess(ticket, me);
         try {
@@ -370,17 +357,9 @@ public class TicketController {
     }
 
     private void enforceTicketAccess(Ticket ticket, UserAccount me) {
-        if (me != null && me.getRole() == Role.EMPLOYEE) {
-            if (ticket.getRequester() == null || !ticket.getRequester().getId().equals(me.getId())) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Доступ к чужой заявке запрещён.");
-            }
+        if (me != null && me.getRole() == Role.EMPLOYEE
+                && (ticket.getRequester() == null || !ticket.getRequester().getId().equals(me.getId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Доступ к чужой заявке запрещён.");
         }
-    }
-
-    private UserAccount findUser(Principal principal) {
-        if (principal == null) {
-            return null;
-        }
-        return userRepo.findByUsername(principal.getName()).orElse(null);
     }
 }
