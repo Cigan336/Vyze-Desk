@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${article.title})}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('kb')}"></header>
+
+    <main class="main-container" style="max-width:880px;">
+        <div class="page-header">
+            <div>
+                <div class="row" style="margin-bottom:8px;gap:8px;">
+                    <span class="badge" th:text="${article.category.displayName}">Категория</span>
+                    <span class="badge badge-ok tabular" th:text="'Помогло: ' + ${article.helpfulCount}">Помогло: 0</span>
+                    <span class="muted tabular" style="font-size:12px;" th:text="${#temporals.format(article.createdAt, 'dd.MM.yyyy')}">28.12.2026</span>
+                </div>
+                <h1 class="page-title" th:text="${article.title}">Заголовок</h1>
+            </div>
+            <a th:href="@{/kb}" class="btn btn-ghost">← К Базе знаний</a>
+        </div>
+
+        <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+
+        <section class="gd-panel">
+            <div style="white-space:pre-wrap;font-size:14.5px;line-height:1.65;" th:text="${article.content}">Текст статьи</div>
+            <div class="row-between" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border-subtle);">
+                <div class="muted" style="font-size:12.5px;">
+                    Автор: <strong th:text="${article.author != null ? article.author.fullName : 'ИТ-поддержка'}">ИТ-поддержка</strong>
+                </div>
+                <form th:action="@{/kb/{id}/helpful(id=${article.id})}" method="post" style="margin:0;">
+                    <button type="submit" class="btn btn-success btn-sm">Статья помогла</button>
+                </form>
+            </div>
+        </section>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>

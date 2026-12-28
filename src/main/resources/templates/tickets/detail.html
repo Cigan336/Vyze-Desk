@@ -138,6 +138,13 @@
                     <p th:if="${ticket.csatComment != null and !ticket.csatComment.isBlank()}" class="text-secondary" style="margin:8px 0 0;" th:text="${ticket.csatComment}"></p>
                 </section>
 
+                <!-- Публикация решения в Базу знаний (для инженеров и руководителя) -->
+                <div th:if="${currentUser != null and currentUser.role.staff and (ticket.status.name() == 'RESOLVED' or ticket.status.name() == 'CLOSED')}">
+                    <form th:action="@{/kb/from-ticket/{id}(id=${ticket.id})}" method="post" style="margin:0;">
+                        <button type="submit" class="btn">Опубликовать решение в Базу знаний</button>
+                    </form>
+                </div>
+
                 <!-- История событий (техническая, только для инженеров и руководителя) -->
                 <section class="gd-panel" th:if="${currentUser != null and currentUser.role.staff}">
                     <h2 class="panel-title" style="margin-bottom:12px;">История диагностики и переходов</h2>

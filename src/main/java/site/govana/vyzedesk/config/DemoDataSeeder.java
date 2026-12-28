@@ -20,6 +20,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final TicketEventRepository eventRepo;
     private final TelegramNotificationRepository telegramRepo;
     private final ChatMessageRepository chatRepo;
+    private final KnowledgeArticleRepository articleRepo;
     private final PasswordEncoder passwordEncoder;
 
     public DemoDataSeeder(UserAccountRepository userRepo,
@@ -29,6 +30,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                           TicketEventRepository eventRepo,
                           TelegramNotificationRepository telegramRepo,
                           ChatMessageRepository chatRepo,
+                          KnowledgeArticleRepository articleRepo,
                           PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
         this.assetRepo = assetRepo;
@@ -37,15 +39,22 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.eventRepo = eventRepo;
         this.telegramRepo = telegramRepo;
         this.chatRepo = chatRepo;
+        this.articleRepo = articleRepo;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (userRepo.count() > 0) {
-            return;
+        if (userRepo.count() == 0) {
+            seedCoreData();
         }
+        if (articleRepo.count() == 0) {
+            seedKnowledgeArticles();
+        }
+    }
+
+    private void seedCoreData() {
 
         String hash = passwordEncoder.encode("demo123");
 
@@ -218,6 +227,43 @@ public class DemoDataSeeder implements ApplicationRunner {
         telegramRepo.save(new TelegramNotification(t14, kuznetsov, kuznetsov.getTelegramChatId(),
                 "[VYZE-0014] ПРОАКТИВНЫЙ АЛЕРТ (L3 · Высокий)\nУзел: " + srvDb.getHardwareSummary() + "\nМедленная выборка резервных копий.",
                 false, t14.getCreatedAt().plusSeconds(3)));
+    }
+
+    private void seedKnowledgeArticles() {
+        UserAccount petrov = userRepo.findByUsername("petrov").orElse(null);
+        UserAccount sidorov = userRepo.findByUsername("sidorov").orElse(null);
+        LocalDateTime now = LocalDateTime.now();
+
+        articleRepo.save(new KnowledgeArticle(
+                "Как подключиться к корпоративному VPN или устранить обрыв",
+                TicketCategory.NETWORK,
+                "1. Откройте клиент VPN в трее возле часов и нажмите «Отключить».\n2. Подождите 10 секунд и проверьте, что домашний Wi-Fi работает.\n3. Нажмите «Подключить» снова — при ошибке сертификата перезагрузите ПК.\n4. Если обрывы повторяются каждые 15 минут, создайте заявку с приложенным скриншотом ошибки.",
+                "vpn впн обрыв туннель сеть удаленка",
+                sidorov, 18, now.minusDays(20)));
+        articleRepo.save(new KnowledgeArticle(
+                "Очистка кэша 1С при ошибке синхронизации",
+                TicketCategory.SOFTWARE,
+                "1. Полностью закройте все окна 1С:Предприятие.\n2. Нажмите Win+R, введите %LOCALAPPDATA%\\1C\\1cv8 и нажмите Enter.\n3. Удалите папки с длинными буквенно-цифровыми именами (временный кэш).\n4. Запустите 1С повторно — база подтянет свежие метаданные.",
+                "1с 1c кэш ошибка синхронизация бухгалтерия",
+                petrov, 24, now.minusDays(18)));
+        articleRepo.save(new KnowledgeArticle(
+                "Не печатает сетевой принтер: быстрая проверка",
+                TicketCategory.HARDWARE,
+                "1. Проверьте, горит ли зелёный индикатор готовности на панели МФУ и есть ли бумага в лотке.\n2. Откройте «Очередь печати» и удалите зависшие документы.\n3. Попробуйте отправить тестовую страницу.\n4. Если ошибка не исчезла — укажите номер лотка и создайте заявку.",
+                "принтер мфу печать замятие бумага очередь",
+                petrov, 12, now.minusDays(14)));
+        articleRepo.save(new KnowledgeArticle(
+                "Ошибка подписи ЭЦП в браузере и клиент-банке",
+                TicketCategory.SOFTWARE,
+                "1. Убедитесь, что токен (Rutoken/JaCarta) плотно вставлен в USB-порт на задней панели ПК.\n2. Перезапустите браузер после обновления.\n3. Проверьте, что включено расширение плагина КриптоПро ЭЦП Browser plug-in.\n4. При истечении срока действия сертификата обратитесь в поддержку.",
+                "эцп криптопро подпись клиент-банк браузер сертификат",
+                petrov, 15, now.minusDays(10)));
+        articleRepo.save(new KnowledgeArticle(
+                "Гаснет или не определяется второй монитор",
+                TicketCategory.HARDWARE,
+                "1. Проверьте плотность подключения кабеля HDMI или DisplayPort с обеих сторон.\n2. Нажмите Win+P и выберите режим «Расширить».\n3. Попробуйте подключить кабель без переходника напрямую в видеокарту.\n4. Если экран продолжает мигать, создайте заявку — принесём запасной кабель.",
+                "монитор экран displayport hdmi гаснет мигает",
+                petrov, 9, now.minusDays(6)));
     }
 
     private void seedClosed(int num, String title, String desc, TicketCategory category,

@@ -21,12 +21,24 @@
                 <form th:action="@{/tickets}" method="post" class="stack-md">
                     <div class="field">
                         <label for="title">Краткая тема проблемы</label>
-                        <input class="gd-input" type="text" id="title" name="title" placeholder="Например: Не открывается 1С после перезагрузки" required>
+                        <input class="gd-input" type="text" id="title" name="title"
+                               placeholder="Например: Не открывается 1С после перезагрузки"
+                               hx-get="/kb/suggest"
+                               hx-trigger="keyup changed delay:300ms"
+                               hx-include="#title, #category"
+                               hx-target="#kb-suggestions"
+                               required>
+                        <div id="kb-suggestions"></div>
                     </div>
 
                     <div class="field">
                         <label for="category">Что случилось?</label>
-                        <select class="gd-input" id="category" name="category" required>
+                        <select class="gd-input" id="category" name="category"
+                                hx-get="/kb/suggest"
+                                hx-trigger="change"
+                                hx-include="#title, #category"
+                                hx-target="#kb-suggestions"
+                                required>
                             <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayName}"></option>
                         </select>
                     </div>

@@ -1,7 +1,7 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Этап 11 и 12 завершены:** роли жёстко разделены (минимальный кабинет сотрудника без CMDB и чужих тикетов, убрано создание заявок у инженеров/руководителя) и добавлен живой HTMX-чат между автором заявки и специалистом.
+- **Этап 14:** добавление загрузки скриншотов и вложений в заявки и живой чат.
 
 ## Выполненные этапы
 - **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
@@ -16,6 +16,7 @@
 - **Этап 10:** добавлены multi-stage `Dockerfile` (Temurin 25, non-root, `HEALTHCHECK`), `.dockerignore`, `compose.yaml` (PostgreSQL 16 + `website1_default`), обновлена документация деплоя на `servicedesk.govana.site`.
 - **Этап 11:** упрощён интерфейс и ужесточён доступ по ролям (сотруднику — только «Мои заявки», создание заявки и CSAT; инженерам/руководителю убрано создание заявок; закрыт доступ к `/cmdb` и чужим заявкам для `EMPLOYEE`).
 - **Этап 12:** добавлен живой HTMX-чат (`ChatMessage`, `ChatMessageRepository`, `TicketChatService`, `fragments/chat.html`, автообновление каждые 3 с после принятия заявки в работу) и новые тесты `RoleIsolationAndChatTest`.
+- **Этап 13:** добавлена База знаний (`KnowledgeArticle`, `KnowledgeBaseService`, `KnowledgeBaseController`, 5 стартовых статей, HTMX-подсказки до создания заявки и публикация из решённых тикетов) и тесты `KnowledgeBaseTest` (21/21).
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.

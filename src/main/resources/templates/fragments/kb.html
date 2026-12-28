@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="suggestions">
+    <div th:if="${!#lists.isEmpty(suggestions)}" class="gd-panel gd-panel--recessed" style="padding:12px 14px;margin-top:8px;">
+        <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--text-secondary);">
+            Возможно, это решит проблему без заявки:
+        </div>
+        <div class="stack-sm">
+            <a th:each="s : ${suggestions}" th:href="@{/kb/{id}(id=${s.id})}" target="_blank"
+               style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:var(--bg-surface);border:1px solid var(--border-subtle);">
+                <span style="font-weight:500;font-size:13px;" th:text="${s.title}">Статья</span>
+                <span class="badge" th:text="${s.category.displayName}">Категория</span>
+            </a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

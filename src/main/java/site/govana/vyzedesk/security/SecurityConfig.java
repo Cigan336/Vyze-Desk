@@ -23,6 +23,8 @@ public class SecurityConfig {
                 .requestMatchers("/tickets/*/take", "/tickets/*/comment", "/tickets/*/escalate", "/tickets/*/resolve")
                     .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
                 .requestMatchers("/tickets/*/csat").hasRole("EMPLOYEE")
+                .requestMatchers(HttpMethod.POST, "/kb", "/kb/from-ticket/**")
+                    .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
                 .requestMatchers("/cmdb/**")
                     .hasAnyRole("MANAGER", "ENGINEER_L2", "ENGINEER_L3")
                 .requestMatchers("/telegram-sim/**")

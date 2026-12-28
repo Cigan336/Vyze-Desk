@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('База знаний')}"></head>
+<body>
+<div class="app-shell">
+    <header th:replace="~{fragments/layout :: header('kb')}"></header>
+
+    <main class="main-container" th:with="isStaff=${currentUser != null and currentUser.role.staff}">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title" th:text="${isStaff} ? 'База знаний (Self-Service)' : 'Помощь и инструкции'">База знаний</h1>
+                <p class="muted">Готовые пошаговые решения частых проблем — часто помогают за 2 минуты без ожидания специалиста.</p>
+            </div>
+            <a th:if="${!isStaff}" th:href="@{/tickets/new}" class="btn btn-primary">+ Создать заявку</a>
+        </div>
+
+        <div th:if="${success}" class="alert alert-ok" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <section class="gd-panel" style="margin-bottom:20px;">
+            <form th:action="@{/kb}" method="get" class="filter-bar" style="margin-bottom:16px;">
+                <div class="field" style="grid-column: span 2;">
+                    <label for="q">Поиск по проблеме</label>
+                    <input class="gd-input" id="q" name="q" th:value="${query}" placeholder="Например: VPN, 1С, принтер, монитор, ЭЦП">
+                </div>
+                <div class="field">
+                    <label for="category">Категория</label>
+                    <select class="gd-input" id="category" name="category">
+                        <option value="">Все категории</option>
+                        <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayName}"
+                                th:selected="${selectedCategory == c}"></option>
+                    </select>
+                </div>
+                <div class="row">
+                    <button type="submit" class="btn btn-primary">Найти</button>
+                    <a th:href="@{/kb}" class="btn btn-ghost">Сброс</a>
+                </div>
+            </form>
+
+            <div class="asset-grid">
+                <div th:if="${#lists.isEmpty(articles)}" class="muted" style="grid-column:1/-1;text-align:center;padding:24px;">
+                    По вашему запросу статей не найдено.
+                </div>
+                <a th:each="a : ${articles}" th:href="@{/kb/{id}(id=${a.id})}" class="gd-panel gd-panel--recessed asset-card" style="padding:16px 18px;">
+                    <div class="row-between">
+                        <span class="badge" th:text="${a.category.displayName}">Категория</span>
+                        <span class="badge badge-ok tabular" th:text="'Полезно: ' + ${a.helpfulCount}">Полезно: 0</span>
+                    </div>
+                    <h2 class="panel-title" style="margin:4px 0 0;" th:text="${a.title}">Заголовок</h2>
+                    <p class="muted" style="font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;"
+                       th:text="${a.content}">Краткое описание</p>
+                </a>
+            </div>
+        </section>
+
+        <section class="gd-panel" th:if="${isStaff}">
+            <h2 class="panel-title" style="margin-bottom:12px;">Добавить статью в Базу знаний</h2>
+            <form th:action="@{/kb}" method="post" class="stack-md">
+                <div class="form-grid-2">
+                    <div class="field">
+                        <label for="kbTitle">Заголовок</label>
+                        <input class="gd-input" id="kbTitle" name="title" placeholder="Например: Как переустановить сертификат ЭЦП" required>
+                    </div>
+                    <div class="field">
+                        <label for="kbCat">Категория</label>
+                        <select class="gd-input" id="kbCat" name="category">
+                            <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayName}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="kbKeys">Ключевые слова (через пробел или запятую)</label>
+                    <input class="gd-input" id="kbKeys" name="keywords" placeholder="эцп, криптопро, подпись, браузер">
+                </div>
+                <div class="field">
+                    <label for="kbContent">Пошаговая инструкция</label>
+                    <textarea class="gd-input" id="kbContent" name="content" rows="5" placeholder="1. Откройте...\n2. Нажмите..." required></textarea>
+                </div>
+                <div><button type="submit" class="btn btn-primary">Опубликовать статью</button></div>
+            </form>
+        </section>
+    </main>
+</div>
+<div th:replace="~{fragments/layout :: themeScript}"></div>
+</body>
+</html>
