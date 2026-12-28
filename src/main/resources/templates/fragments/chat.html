@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="chatBody">
-    <div th:if="${chatError}" class="alert alert-error" style="margin-bottom:8px;" th:text="${chatError}"></div>
+<div th:fragment="chatBody" class="chat-thread">
+    <div th:if="${chatError}" class="alert alert-error" style="margin-bottom:4px;" th:text="${chatError}"></div>
 
-    <div th:if="${#lists.isEmpty(chatMessages)}" class="muted" style="padding:18px 8px;text-align:center;">
-        Сообщений пока нет. Напишите детали проблемы или приложите скриншот.
+    <div th:if="${#lists.isEmpty(chatMessages)}" class="chat-empty">
+        Сообщений пока нет. Напишите детали проблемы или вставьте скриншот (Ctrl+V).
     </div>
 
     <div class="chat-msg"
@@ -28,6 +28,91 @@
             </div>
         </div>
     </div>
+</div>
+
+<div th:fragment="chatComposer(ticket, canSendChat, targetId, inputId, compact)" th:if="${canSendChat}">
+    <div th:if="${currentUser != null and currentUser.role.staff}" class="cb-macros">
+        <span th:if="${!compact}" class="cb-macros-label">Шаблоны:</span>
+        <button type="button" class="cb-macro-chip" th:attr="data-macro-target=${inputId},data-macro-text='Пожалуйста, перезагрузите компьютер и проверьте, сохраняется ли проблема.'">Перезагрузка ПК</button>
+        <button type="button" class="cb-macro-chip" th:attr="data-macro-target=${inputId},data-macro-text='Подключаюсь к вашему рабочему месту удалённо — пожалуйста, не закрывайте окно.'">Удалённое подключение</button>
+        <button type="button" class="cb-macro-chip" th:attr="data-macro-target=${inputId},data-macro-text='Пришлите, пожалуйста, скриншот окна с ошибкой — его можно вставить прямо через Ctrl+V.'">Уточнить скриншот</button>
+        <button type="button" class="cb-macro-chip" th:attr="data-macro-target=${inputId},data-macro-text='Проблема устранена — проверьте, пожалуйста, работу и оцените решение.'">Проблема устранена</button>
+    </div>
+
+    <form th:action="@{/tickets/{id}/chat(id=${ticket.id})}"
+          method="post"
+          enctype="multipart/form-data"
+          class="chat-form cb-composer-form"
+          th:attr="hx-post=@{/tickets/{id}/chat(id=${ticket.id})},hx-target='#' + ${targetId}"
+          hx-encoding="multipart/form-data"
+          hx-swap="innerHTML">
+        <div class="cb-composer">
+            <div class="cb-composer-files" hidden></div>
+            <div class="cb-composer-err" role="alert" hidden></div>
+
+            <label class="sr-only" th:for="${inputId}">Сообщение</label>
+            <textarea class="cb-composer-input"
+                      th:id="${inputId}"
+                      name="content"
+                      rows="1"
+                      maxlength="2000"
+                      placeholder="Напишите сообщение или вставьте скриншот (Ctrl+V)..."></textarea>
+
+            <div class="cb-composer-bar">
+                <input type="file"
+                       name="file"
+                       class="cb-composer-file-input sr-only"
+                       tabindex="-1"
+                       accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log">
+
+                <button type="button" class="cb-composer-tool" data-file-trigger title="Прикрепить файл (до 5 МБ)" aria-label="Прикрепить файл">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                    </svg>
+                </button>
+
+                <div class="cb-emoji-wrap">
+                    <button type="button" class="cb-composer-tool" data-emoji-toggle aria-expanded="false" aria-label="Вставить смайлик" title="Смайлики">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>
+                        </svg>
+                    </button>
+                    <div class="cb-emoji-pop" role="group" aria-label="Смайлики" hidden>
+                        <button type="button" class="cb-emoji-btn" data-emoji="👍" aria-label="Вставить 👍">👍</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="🎉" aria-label="Вставить 🎉">🎉</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="🙏" aria-label="Вставить 🙏">🙏</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="🔥" aria-label="Вставить 🔥">🔥</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="✨" aria-label="Вставить ✨">✨</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="👀" aria-label="Вставить 👀">👀</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="🚀" aria-label="Вставить 🚀">🚀</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="💡" aria-label="Вставить 💡">💡</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="✅" aria-label="Вставить ✅">✅</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="⚠️" aria-label="Вставить ⚠️">⚠️</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="💻" aria-label="Вставить 💻">💻</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="🔧" aria-label="Вставить 🔧">🔧</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="😊" aria-label="Вставить 😊">😊</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="🤝" aria-label="Вставить 🤝">🤝</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="📸" aria-label="Вставить 📸">📸</button>
+                        <button type="button" class="cb-emoji-btn" data-emoji="❤️" aria-label="Вставить ❤️">❤️</button>
+                    </div>
+                </div>
+
+                <span class="cb-composer-count" aria-live="off">0/2000</span>
+
+                <button type="submit" class="cb-composer-send" aria-label="Отправить сообщение" title="Отправить (Enter)" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <p class="cb-composer-hint" th:if="${!compact}">
+            <kbd>Enter</kbd> — отправить · <kbd>Shift + Enter</kbd> — новая строка · <kbd>Ctrl + V</kbd> — скриншот до 5 МБ
+        </p>
+        <p class="cb-composer-hint" th:if="${compact}">
+            <kbd>Enter</kbd> — отправить · <kbd>Ctrl + V</kbd> — фото до 5 МБ
+        </p>
+    </form>
 </div>
 </body>
 </html>

@@ -115,36 +115,20 @@
         </div>
 
         <!-- TAB: CHAT -->
-        <div class="cb-sheet-pane" data-sheet-pane="chat">
+        <div class="cb-sheet-pane cb-chat-card" data-sheet-pane="chat">
             <div th:if="${ticket.status.name() == 'NEW'}" class="alert alert-info" style="margin:0;">
                 Чат откроется, как только специалист примет заявку в работу.
             </div>
             <div th:if="${ticket.status.name() != 'NEW'}">
-                <div id="drawer-chat-body" class="chat-box" style="max-height:260px;"
+                <div id="drawer-chat-body" class="chat-box chat-box--compact"
+                     role="log" aria-live="polite" aria-label="Переписка по заявке"
                      th:attr="hx-get=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'WAITING_USER' or ticket.status.name() == 'ESCALATED'} ? @{/tickets/{id}/chat(id=${ticket.id})} : null,
                               hx-trigger=${ticket.status.name() == 'IN_PROGRESS' or ticket.status.name() == 'WAITING_USER' or ticket.status.name() == 'ESCALATED'} ? 'every 4s' : null,
                               hx-swap='innerHTML'">
                     <div th:replace="~{fragments/chat :: chatBody}"></div>
                 </div>
 
-                <div th:if="${canSendChat and isStaff}" class="row" style="margin-top:8px;gap:5px;">
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="insertDrawerMacro('Пожалуйста, перезагрузите компьютер и проверьте работу.')">Перезагрузка</button>
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="insertDrawerMacro('Пришлите, пожалуйста, скриншот ошибки.')">Скриншот</button>
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="insertDrawerMacro('Проблема устранена — проверьте и оцените решение.')">Готово</button>
-                </div>
-
-                <form th:if="${canSendChat}"
-                      th:action="@{/tickets/{id}/chat(id=${ticket.id})}"
-                      method="post"
-                      enctype="multipart/form-data"
-                      class="chat-form"
-                      th:attr="hx-post=@{/tickets/{id}/chat(id=${ticket.id})}"
-                      hx-encoding="multipart/form-data"
-                      hx-target="#drawer-chat-body"
-                      hx-swap="innerHTML">
-                    <input class="gd-input" id="drawer-chat-input" type="text" name="content" placeholder="Напишите сообщение..." autocomplete="off">
-                    <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
-                </form>
+                <div th:replace="~{fragments/chat :: chatComposer(${ticket}, ${canSendChat}, 'drawer-chat-body', 'drawer-chat-input', true)}"></div>
             </div>
         </div>
 
