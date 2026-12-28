@@ -1,24 +1,188 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${title} + ' — Vyze Desk'">Vyze Desk</title>
+    <meta name="color-scheme" content="light dark">
     <script>
         (function () {
-            const t = localStorage.getItem('vyze-theme') || 'dark';
-            document.documentElement.setAttribute('data-theme', t);
+            try {
+                var skin = localStorage.getItem('vyze-skin') || 'corbel';
+                var palette = localStorage.getItem('vyze-palette') || 'pastel';
+                var tKey = skin === 'graphite' ? 'vyze-theme-graphite' : 'vyze-theme-corbel';
+                var theme = localStorage.getItem(tKey) || (skin === 'graphite' ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-skin', skin);
+                document.documentElement.setAttribute('data-palette', palette);
+                document.documentElement.setAttribute('data-theme', theme);
+                var meta = document.querySelector('meta[name="color-scheme"]');
+                if (meta) meta.setAttribute('content', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-skin', 'corbel');
+                document.documentElement.setAttribute('data-palette', 'pastel');
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
         })();
     </script>
+    <title th:text="${title} + ' — Vyze Desk'">Vyze Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" th:href="@{/css/vyze.css}" href="/css/vyze.css">
+    <link rel="stylesheet" th:href="@{/css/vyze-corbel.css}" href="/css/vyze-corbel.css">
     <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
 </head>
 <body>
 
 <header class="topbar" th:fragment="header(activeTab)">
+    <!-- Corbel drifting mesh background -->
+    <div class="cb-mesh cb-only" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <!-- Corbel floating dock (left vertical on desktop, bottom bar on mobile) -->
+    <div class="cb-dock-wrap cb-only">
+        <nav class="cb-dock" aria-label="Инструменты и оформление">
+            <!-- Mobile quick links -->
+            <a th:href="@{/tickets}" class="cb-dock-btn cb-dock-mobile-only"
+               th:attr="aria-current=${activeTab == 'tickets'} ? 'page' : null"
+               aria-label="Заявки">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/>
+                </svg>
+                <span class="cb-dock-badge"
+                      th:if="${currentUser != null and currentUser.role.staff and globalOpenTicketsCount != null and globalOpenTicketsCount > 0}"
+                      th:text="${globalOpenTicketsCount}">0</span>
+            </a>
+
+            <a th:href="@{/kb}" class="cb-dock-btn cb-dock-mobile-only"
+               th:attr="aria-current=${activeTab == 'kb'} ? 'page' : null"
+               aria-label="База знаний">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+            </a>
+
+            <a th:if="${currentUser != null and currentUser.role.staff}"
+               th:href="@{/cmdb}" class="cb-dock-btn cb-dock-mobile-only"
+               th:attr="aria-current=${activeTab == 'cmdb'} ? 'page' : null"
+               aria-label="CMDB">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/>
+                </svg>
+            </a>
+
+            <a th:if="${currentUser != null and currentUser.role.name() == 'MANAGER'}"
+               th:href="@{/analytics}" class="cb-dock-btn cb-dock-mobile-only"
+               th:attr="aria-current=${activeTab == 'analytics'} ? 'page' : null"
+               aria-label="Аналитика">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3v18h18"/><path d="M8 17v-5M13 17V9M18 17v-8"/>
+                </svg>
+            </a>
+
+            <span class="cb-dock-sep cb-dock-mobile-only" aria-hidden="true"></span>
+
+            <!-- Style & palette popover trigger -->
+            <button type="button" class="cb-dock-btn" popovertarget="cb-style-popover" aria-label="Палитра и стиль">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+                </svg>
+                <span class="cb-tipr">Палитра и стиль</span>
+            </button>
+
+            <!-- Light / Dark theme toggle -->
+            <button type="button" class="cb-dock-btn" onclick="toggleTheme(this)" aria-label="Переключить светлую или тёмную тему">
+                <svg class="cb-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <svg class="cb-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                </svg>
+                <span class="cb-tipr">Сменить тему</span>
+            </button>
+
+            <span class="cb-dock-sep" aria-hidden="true"></span>
+
+            <!-- 1-click skin switch Corbel <-> Graphite -->
+            <button type="button" class="cb-dock-btn" onclick="toggleSkin(null, this)" aria-label="Переключить стиль Corbel / Graphite">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+                </svg>
+                <span class="cb-tipr">Стиль <span class="cb-skin-toggle-label">Graphite</span></span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Popover for palette, theme, and skin -->
+    <div id="cb-style-popover" popover="auto" class="cb-only" role="dialog" aria-label="Оформление интерфейса">
+        <div class="cb-pop-head">
+            <span class="cb-pop-title">Оформление Vyze Desk</span>
+            <button type="button" class="cb-pop-close" onclick="closeStylePopover()" aria-label="Закрыть">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="cb-pop-section">
+            <span class="cb-pop-label">Стиль интерфейса</span>
+            <div class="cb-seg" role="group" aria-label="Стиль">
+                <button type="button" class="cb-seg-btn" data-set-skin="corbel" aria-pressed="true" onclick="setSkin('corbel', this)">Corbel</button>
+                <button type="button" class="cb-seg-btn" data-set-skin="graphite" aria-pressed="false" onclick="setSkin('graphite', this)">Graphite</button>
+            </div>
+        </div>
+
+        <div class="cb-pop-section">
+            <span class="cb-pop-label">Тема</span>
+            <div class="cb-seg" role="group" aria-label="Тема">
+                <button type="button" class="cb-seg-btn" data-set-theme="light" aria-pressed="true" onclick="setTheme('light', this)">Светлая</button>
+                <button type="button" class="cb-seg-btn" data-set-theme="dark" aria-pressed="false" onclick="setTheme('dark', this)">Тёмная</button>
+            </div>
+        </div>
+
+        <div class="cb-pop-section">
+            <span class="cb-pop-label">Палитра Corbel</span>
+            <div class="cb-pal-grid" role="group" aria-label="Палитра">
+                <button type="button" class="cb-pal-opt" data-set-palette="pastel" aria-pressed="true" onclick="setPalette('pastel')">
+                    <span class="cb-swatch-grid" aria-hidden="true">
+                        <i style="background:#a9d2f1"></i><i style="background:#a7e1ca"></i>
+                        <i style="background:#f1e08f"></i><i style="background:#f6b4a3"></i>
+                    </span>
+                    <span>Pastel</span>
+                </button>
+                <button type="button" class="cb-pal-opt" data-set-palette="mono" aria-pressed="false" onclick="setPalette('mono')">
+                    <span class="cb-swatch-grid" aria-hidden="true">
+                        <i style="background:#121212"></i><i style="background:#ffffff"></i>
+                        <i style="background:#e2e2de"></i><i style="background:#a6a6a1"></i>
+                    </span>
+                    <span>Mono</span>
+                </button>
+                <button type="button" class="cb-pal-opt" data-set-palette="ocean" aria-pressed="false" onclick="setPalette('ocean')">
+                    <span class="cb-swatch-grid" aria-hidden="true">
+                        <i style="background:#173f5f"></i><i style="background:#9fcbef"></i>
+                        <i style="background:#9fdce0"></i><i style="background:#8fc6d6"></i>
+                    </span>
+                    <span>Ocean</span>
+                </button>
+                <button type="button" class="cb-pal-opt" data-set-palette="sage" aria-pressed="false" onclick="setPalette('sage')">
+                    <span class="cb-swatch-grid" aria-hidden="true">
+                        <i style="background:#234a3a"></i><i style="background:#bfe0c4"></i>
+                        <i style="background:#ece2a8"></i><i style="background:#e9c9a7"></i>
+                    </span>
+                    <span>Sage</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="topbar-inner">
         <a th:href="@{/tickets}" class="brand">
-            <span class="brand-mark">V</span>
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" class="cb-only" aria-hidden="true">
+                    <path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4H4.5z" fill="currentColor"/>
+                </svg>
+                <span class="gr-only">V</span>
+            </span>
             <div>
                 <div class="brand-name">Vyze Desk</div>
                 <div class="brand-sub">Service Desk &amp; CMDB</div>
@@ -26,8 +190,12 @@
         </a>
 
         <nav class="nav-links" aria-label="Основная навигация">
-            <a th:href="@{/tickets}" class="nav-link" th:classappend="${activeTab == 'tickets'} ? ' active' : ''"
-               th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Мои заявки' : 'Заявки'">Заявки</a>
+            <a th:href="@{/tickets}" class="nav-link" th:classappend="${activeTab == 'tickets'} ? ' active' : ''">
+                <span th:text="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'} ? 'Мои заявки' : 'Заявки'">Заявки</span>
+                <span class="cb-nav-count cb-only"
+                      th:if="${currentUser != null and currentUser.role.staff and globalOpenTicketsCount != null and globalOpenTicketsCount > 0}"
+                      th:text="${globalOpenTicketsCount}">0</span>
+            </a>
             <a th:if="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}"
                th:href="@{/tickets/new}" class="nav-link" th:classappend="${activeTab == 'new'} ? ' active' : ''">+ Создать заявку</a>
             <a th:href="@{/kb}" class="nav-link" th:classappend="${activeTab == 'kb'} ? ' active' : ''"
@@ -43,10 +211,31 @@
         </nav>
 
         <div class="topbar-right">
-            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleTheme()" aria-label="Переключить тему">
-                <span class="theme-label">Светлая тема</span>
+            <!-- Corbel live pill -->
+            <div class="cb-live-pill cb-only"
+                 th:if="${currentUser != null and currentUser.role.staff}"
+                 th:classappend="${activeOutages != null and !#lists.isEmpty(activeOutages)} ? ' is-alert' : ''"
+                 title="Статус отслеживаемых узлов CMDB">
+                <span class="cb-ping" aria-hidden="true"></span>
+                <span class="tabular" th:text="${monitoredUpCount} + '/' + ${monitoredTotalCount}">4/4</span>
+                <span class="cb-live-text">узлов онлайн</span>
+            </div>
+            <div class="cb-live-pill cb-only" th:if="${currentUser != null and currentUser.role.name() == 'EMPLOYEE'}">
+                <span class="cb-ping" aria-hidden="true"></span>
+                <span class="cb-live-text">Поддержка онлайн</span>
+            </div>
+
+            <!-- Graphite-only quick switchers -->
+            <button type="button" class="btn btn-ghost btn-sm gr-only gr-skin-btn" onclick="toggleSkin('corbel', this)">
+                Стиль Corbel
             </button>
+            <button type="button" class="btn btn-ghost btn-sm gr-only" onclick="toggleTheme(this)" aria-label="Переключить тему">
+                <span class="theme-label">Светлая</span>
+            </button>
+
             <div class="user-pill" th:if="${currentUser != null}">
+                <span class="cb-av cb-only" style="--h:206" aria-hidden="true"
+                      th:text="${#strings.substring(currentUser.fullName, 0, 1)}">U</span>
                 <span th:text="${currentUser.fullName}">Пользователь</span>
                 <span class="user-role" th:text="${currentUser.role.displayName}">Роль</span>
             </div>
@@ -55,6 +244,7 @@
             </form>
         </div>
     </div>
+
     <div class="major-banner" role="alert" th:if="${activeOutages != null and !#lists.isEmpty(activeOutages)}">
         <div class="major-banner-inner">
             <span class="badge badge-bad">Массовый сбой</span>
@@ -68,22 +258,7 @@
 </header>
 
 <div th:fragment="themeScript">
-    <script>
-        function applyThemeLabel(theme) {
-            document.querySelectorAll('.theme-label').forEach(el => {
-                el.textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
-            });
-        }
-        function toggleTheme() {
-            const current = document.documentElement.getAttribute('data-theme') || 'dark';
-            const next = current === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            localStorage.setItem('vyze-theme', next);
-            applyThemeLabel(next);
-            window.dispatchEvent(new CustomEvent('vyze-theme-changed', { detail: { theme: next } }));
-        }
-        applyThemeLabel(document.documentElement.getAttribute('data-theme') || 'dark');
-    </script>
+    <script th:src="@{/js/vyze-theme.js}" src="/js/vyze-theme.js"></script>
 </div>
 
 </body>

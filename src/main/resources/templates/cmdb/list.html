@@ -17,15 +17,15 @@
         <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
 
         <div class="kpi-strip">
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-sky">
                 <div class="kpi-label">Всего активов</div>
                 <div class="kpi-value tabular" th:text="${#lists.size(assets)}">0</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-mint">
                 <div class="kpi-label">Под мониторингом</div>
                 <div class="kpi-value tabular" th:text="${monitoredCount}">0</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-coral">
                 <div class="kpi-label">Недоступны сейчас</div>
                 <div class="kpi-value tabular" th:text="${downCount}">0</div>
             </div>

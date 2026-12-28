@@ -1,7 +1,7 @@
 # Прогресс разработки Vyze Desk
 
 ## Текущий статус
-- **Все 17 этапов реализованы:** прогон полного набора тестов, сборка JAR, `git push` в GitHub и обновление контейнера на `homeserver`.
+- **Все 18 этапов реализованы:** редизайн интерфейса в стиле **Corbel** (светлая + Pastel по умолчанию, 4 палитры, левый/нижний док, стеклянные панели, цветные KPI-плитки, SVG-гейдж SLA) с полным сохранением прошлого дизайна **Graphite IT Ops** (переключатель в 1 клик + Git-тег `v1-graphite`).
 
 ## Выполненные этапы
 - **Этап 1:** репозиторий Git инициализирован (`origin` → `https://github.com/Cigan336/Vyze-Desk.git`), созданы `.gitignore`, `.env.example`, `AGENTS.md`, `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md` со сравнением конкурентов.
@@ -21,11 +21,12 @@
 - **Этап 15:** добавлен глобальный баннер массового сбоя (`activeOutages` в `GlobalModelAdvice`, `fragments/layout.html`, `.major-banner`) и тест `MajorIncidentBannerTest` (24/24).
 - **Этап 16:** добавлен живой SLA-контроль (статус `WAITING_USER` с паузой таймера SLA, авто-возобновление при ответе сотрудника в чате со сдвигом дедлайна, фоновый `SlaMonitorService` с алертами риска/просрочки) и тесты `SlaControlTest` (26/26).
 - **Этап 17:** добавлены детальная карточка актива CMDB (`/cmdb/{id}` с историей поломок и рекомендацией замены), быстрые шаблоны ответов (Macros) в чате, экспорт отчёта SLA/KPI в CSV (`/analytics/export.csv` с UTF-8 BOM) и тесты `OpsFeaturesTest`.
+- **Этап 18:** выполнен полный редизайн UI в стиле **Corbel** нативно в Thymeleaf + CSS + vanilla JS (`vyze-corbel.css`, `vyze-theme.js`): анимированный mesh-фон, плавающий левый/нижний док с поповером стиля, 4 палитры (`Pastel` по умолчанию, `Mono`, `Ocean`, `Sage`) × Светлая/Тёмная темы, капсульная навигация со счётчиком заявок и живым статус-бейджем узлов, цветные KPI-плитки с мини-визуализациями, тёмная Ocean-карточка с анимированным полукруглым SVG-гейджем SLA (31 деление) и живая синхронизация Chart.js. Предыдущий `vyze.css` (Graphite) сохранён без изменений с переключателем `Corbel ↔ Graphite` и Git-тегом `v1-graphite`.
 
 ## Принятые архитектурные решения
 - Чистый Java-монолит: **Java 25 LTS + Spring Boot 4.2.1 + Thymeleaf + HTMX + Chart.js**.
 - База данных: **H2** (in-memory для локальной разработки и тестов) и **PostgreSQL 16** (Docker prod).
 - Вход: настоящий **Spring Security** с BCrypt + 4 кнопки быстрого демо-входа на `/login` для удобной проверки.
 - Telegram: реальный Bot API через `java.net.http.HttpClient` с поддержкой прокси `https://tg-api.govana.site` + встроенный веб-симулятор `/telegram-sim`.
-- UI: тёмная тема **Graphite IT Ops** по умолчанию + переключатель на светлую тему в шапке.
+- UI: стиль **Corbel** по умолчанию (`Light + Pastel`, 4 палитры `Pastel` / `Mono` / `Ocean` / `Sage`, переключение светлой/тёмной темы через View Transitions) + сохранение прошлого **Graphite IT Ops** (`vyze.css`, переключатель в 1 клик, Git-тег `v1-graphite`).
 - Целевой поддомен публикации: `https://servicedesk.govana.site`.

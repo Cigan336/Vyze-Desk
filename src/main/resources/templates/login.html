@@ -1,30 +1,71 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вход — Vyze Desk</title>
+    <meta name="color-scheme" content="light dark">
     <script>
         (function () {
-            const t = localStorage.getItem('vyze-theme') || 'dark';
-            document.documentElement.setAttribute('data-theme', t);
+            try {
+                var skin = localStorage.getItem('vyze-skin') || 'corbel';
+                var palette = localStorage.getItem('vyze-palette') || 'pastel';
+                var tKey = skin === 'graphite' ? 'vyze-theme-graphite' : 'vyze-theme-corbel';
+                var theme = localStorage.getItem(tKey) || (skin === 'graphite' ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-skin', skin);
+                document.documentElement.setAttribute('data-palette', palette);
+                document.documentElement.setAttribute('data-theme', theme);
+                var meta = document.querySelector('meta[name="color-scheme"]');
+                if (meta) meta.setAttribute('content', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-skin', 'corbel');
+                document.documentElement.setAttribute('data-palette', 'pastel');
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
         })();
     </script>
+    <title>Вход — Vyze Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" th:href="@{/css/vyze.css}" href="/css/vyze.css">
+    <link rel="stylesheet" th:href="@{/css/vyze-corbel.css}" href="/css/vyze-corbel.css">
 </head>
 <body class="login-page">
+<div class="cb-mesh cb-only" aria-hidden="true"><i></i><i></i><i></i></div>
+
 <div class="login-shell">
     <div class="login-topbar">
         <div class="brand">
-            <span class="brand-mark">V</span>
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" class="cb-only" aria-hidden="true">
+                    <path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4H4.5z" fill="currentColor"/>
+                </svg>
+                <span class="gr-only">V</span>
+            </span>
             <div>
                 <div class="brand-name">Vyze Desk</div>
                 <div class="brand-sub">Service Desk &amp; CMDB</div>
             </div>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="themeToggle" onclick="toggleTheme()" aria-label="Переключить тему">
-            <span class="theme-label">Светлая тема</span>
-        </button>
+
+        <div class="cb-login-controls">
+            <div class="cb-dot-swatches cb-only" role="group" aria-label="Палитра Corbel">
+                <button type="button" class="cb-dot-swatch" data-set-palette="pastel" aria-pressed="true" aria-label="Pastel"
+                        style="background:linear-gradient(135deg,#a9d2f1,#a7e1ca)" onclick="setPalette('pastel')"></button>
+                <button type="button" class="cb-dot-swatch" data-set-palette="mono" aria-pressed="false" aria-label="Mono"
+                        style="background:linear-gradient(135deg,#121212,#e2e2de)" onclick="setPalette('mono')"></button>
+                <button type="button" class="cb-dot-swatch" data-set-palette="ocean" aria-pressed="false" aria-label="Ocean"
+                        style="background:linear-gradient(135deg,#173f5f,#9fdce0)" onclick="setPalette('ocean')"></button>
+                <button type="button" class="cb-dot-swatch" data-set-palette="sage" aria-pressed="false" aria-label="Sage"
+                        style="background:linear-gradient(135deg,#234a3a,#bfe0c4)" onclick="setPalette('sage')"></button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleSkin(null, this)">
+                Стиль <span class="cb-skin-toggle-label">Graphite</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="themeToggle" onclick="toggleTheme(this)" aria-label="Переключить тему">
+                <span class="theme-label">Тёмная</span>
+            </button>
+        </div>
     </div>
 
     <div class="login-grid">
@@ -56,7 +97,7 @@
                 <form th:action="@{/login}" method="post">
                     <input type="hidden" name="username" value="ivanov">
                     <input type="hidden" name="password" value="demo123">
-                    <button type="submit" class="demo-card">
+                    <button type="submit" class="demo-card cb-tile-sky">
                         <span class="demo-role">Сотрудник</span>
                         <span class="demo-name">Иван Иванов</span>
                         <span class="demo-desc">Создание заявок с авто-прикреплением ПК PC-ACC-014 и оценка CSAT</span>
@@ -66,7 +107,7 @@
                 <form th:action="@{/login}" method="post">
                     <input type="hidden" name="username" value="petrov">
                     <input type="hidden" name="password" value="demo123">
-                    <button type="submit" class="demo-card">
+                    <button type="submit" class="demo-card cb-tile-mint">
                         <span class="demo-role">Инженер L2</span>
                         <span class="demo-name">Алексей Петров</span>
                         <span class="demo-desc">Рабочие станции, эскалация на L3, трудозатраты и Telegram-симулятор</span>
@@ -76,7 +117,7 @@
                 <form th:action="@{/login}" method="post">
                     <input type="hidden" name="username" value="kuznetsov">
                     <input type="hidden" name="password" value="demo123">
-                    <button type="submit" class="demo-card">
+                    <button type="submit" class="demo-card cb-tile-lemon">
                         <span class="demo-role">Старший инженер L3</span>
                         <span class="demo-name">Сергей Кузнецов</span>
                         <span class="demo-desc">Серверы, эскалации и проактивные инциденты мониторинга</span>
@@ -86,7 +127,7 @@
                 <form th:action="@{/login}" method="post">
                     <input type="hidden" name="username" value="director">
                     <input type="hidden" name="password" value="demo123">
-                    <button type="submit" class="demo-card">
+                    <button type="submit" class="demo-card cb-tile-coral">
                         <span class="demo-role">ИТ-руководитель</span>
                         <span class="demo-name">Елена Волкова</span>
                         <span class="demo-desc">Дашборд SLA/KPI, правила маршрутизации, CMDB и все заявки</span>
@@ -96,19 +137,6 @@
         </section>
     </div>
 </div>
-<script>
-    function applyThemeLabel(theme) {
-        const el = document.querySelector('.theme-label');
-        if (el) el.textContent = theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
-    }
-    function toggleTheme() {
-        const current = document.documentElement.getAttribute('data-theme') || 'dark';
-        const next = current === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('vyze-theme', next);
-        applyThemeLabel(next);
-    }
-    applyThemeLabel(document.documentElement.getAttribute('data-theme') || 'dark');
-</script>
+<script th:src="@{/js/vyze-theme.js}" src="/js/vyze-theme.js"></script>
 </body>
 </html>

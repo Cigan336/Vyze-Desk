@@ -33,15 +33,15 @@
         </div>
 
         <div class="kpi-strip">
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-sky">
                 <div class="kpi-label">Всего инцидентов / заявок</div>
                 <div class="kpi-value tabular" th:text="${#lists.size(assetTickets)}">0</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-lemon">
                 <div class="kpi-label">Суммарные трудозатраты</div>
                 <div class="kpi-value tabular" th:text="${totalMinutes} + ' мин'">0 мин</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-mint">
                 <div class="kpi-label">Владелец</div>
                 <div class="kpi-value" style="font-size:18px;" th:text="${asset.owner != null ? asset.owner.fullName : 'Общий узел'}">—</div>
             </div>

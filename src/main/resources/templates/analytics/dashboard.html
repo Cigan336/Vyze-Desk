@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<html lang="ru" data-skin="corbel" data-palette="pastel" data-theme="light" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Аналитика SLA и KPI')}"></head>
 <body>
 <div class="app-shell">
@@ -18,26 +18,119 @@
         </div>
 
         <div class="kpi-strip">
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-sky">
                 <div class="kpi-label">Соблюдение SLA</div>
-                <div class="kpi-value tabular" th:text="${dashboard.slaCompliancePercent} + '%'">81.8%</div>
-                <div class="kpi-sub tabular" th:text="'В срок: ' + ${dashboard.slaMetCount} + ' · Просрочено: ' + ${dashboard.slaBreachedCount}">В срок: 9</div>
+                <div class="cb-kpi-body">
+                    <div>
+                        <div class="kpi-value tabular" th:text="${dashboard.slaCompliancePercent} + '%'">81.8%</div>
+                        <div class="kpi-sub tabular" th:text="'В срок: ' + ${dashboard.slaMetCount} + ' · Просрочено: ' + ${dashboard.slaBreachedCount}">В срок: 9</div>
+                    </div>
+                    <div class="cb-mini-viz cb-only" aria-hidden="true">
+                        <svg width="56" height="40" viewBox="0 0 56 40">
+                            <rect x="2" y="18" width="12" height="22" rx="4" fill="var(--cb-c2)"/>
+                            <rect x="20" y="11" width="12" height="29" rx="4" fill="var(--cb-c2)"/>
+                            <rect x="38" y="3" width="12" height="37" rx="4" fill="var(--cb-primary)"/>
+                        </svg>
+                    </div>
+                </div>
             </div>
-            <div class="kpi-card">
+
+            <div class="kpi-card cb-tile-mint">
                 <div class="kpi-label">Средний CSAT</div>
-                <div class="kpi-value tabular" th:text="${dashboard.avgCsat} + ' / 5'">4.7 / 5</div>
-                <div class="kpi-sub">По закрытым оценкам сотрудников</div>
+                <div class="cb-kpi-body">
+                    <div>
+                        <div class="kpi-value tabular" th:text="${dashboard.avgCsat} + ' / 5'">4.7 / 5</div>
+                        <div class="kpi-sub">По закрытым оценкам сотрудников</div>
+                    </div>
+                    <div class="cb-mini-viz cb-only" aria-hidden="true">
+                        <svg width="74" height="38" viewBox="0 0 74 38">
+                            <path d="M3 29 L15 24 L27 26 L39 16 L51 19 L63 8 L71 10" fill="none" stroke="var(--cb-c1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="71" cy="10" r="3.2" fill="var(--cb-surface)" stroke="var(--cb-c1)" stroke-width="2.2"/>
+                        </svg>
+                    </div>
+                </div>
             </div>
-            <div class="kpi-card">
+
+            <div class="kpi-card cb-tile-lemon">
                 <div class="kpi-label">Среднее время решения (MTTR)</div>
-                <div class="kpi-value tabular" th:text="${dashboard.avgResolutionMinutes} + ' мин'">90 мин</div>
-                <div class="kpi-sub">От создания до STATUS=RESOLVED</div>
+                <div class="cb-kpi-body">
+                    <div>
+                        <div class="kpi-value tabular" th:text="${dashboard.avgResolutionMinutes} + ' мин'">90 мин</div>
+                        <div class="kpi-sub">От создания до STATUS=RESOLVED</div>
+                    </div>
+                    <div class="cb-mini-viz cb-only" aria-hidden="true">
+                        <svg width="42" height="42" viewBox="0 0 44 44" style="transform:rotate(-90deg)">
+                            <circle cx="22" cy="22" r="16" fill="none" stroke="var(--cb-well)" stroke-width="5"/>
+                            <circle cx="22" cy="22" r="16" fill="none" stroke="var(--cb-c3)" stroke-width="5" stroke-linecap="round"
+                                    stroke-dasharray="72 101"/>
+                        </svg>
+                    </div>
+                </div>
             </div>
-            <div class="kpi-card">
+
+            <div class="kpi-card cb-tile-coral">
                 <div class="kpi-label">Открыто сейчас</div>
-                <div class="kpi-value tabular" th:text="${dashboard.openTickets}">3</div>
-                <div class="kpi-sub tabular" th:text="'L2: ' + ${dashboard.lineDistribution['L2']} + ' · L3: ' + ${dashboard.lineDistribution['L3']}">L2 / L3</div>
+                <div class="cb-kpi-body">
+                    <div>
+                        <div class="kpi-value tabular" th:text="${dashboard.openTickets}">3</div>
+                        <div class="kpi-sub tabular" th:text="'L2: ' + ${dashboard.lineDistribution['L2']} + ' · L3: ' + ${dashboard.lineDistribution['L3']}">L2 / L3</div>
+                    </div>
+                    <div class="cb-mini-viz cb-only" aria-hidden="true">
+                        <svg width="64" height="38" viewBox="0 0 64 38">
+                            <rect x="0" y="20" width="5" height="18" rx="2.5" fill="var(--cb-c2)"/>
+                            <rect x="8" y="14" width="5" height="24" rx="2.5" fill="var(--cb-c2)"/>
+                            <rect x="16" y="18" width="5" height="20" rx="2.5" fill="var(--cb-c2)"/>
+                            <rect x="24" y="10" width="5" height="28" rx="2.5" fill="var(--cb-c2)"/>
+                            <rect x="32" y="15" width="5" height="23" rx="2.5" fill="var(--cb-c2)"/>
+                            <rect x="40" y="7" width="5" height="31" rx="2.5" fill="var(--cb-c2)"/>
+                            <rect x="48" y="13" width="5" height="25" rx="2.5" fill="var(--cb-c2)"/>
+                            <rect x="56" y="4" width="5" height="34" rx="2.5" fill="var(--cb-primary)"/>
+                        </svg>
+                    </div>
+                </div>
             </div>
+        </div>
+
+        <!-- Corbel hero row: dark Ocean SLA Score gauge + Engineer KPI chart -->
+        <div class="cb-analytics-hero">
+            <section class="cb-ocean cb-only" aria-label="Соблюдение SLA (индикатор)">
+                <h2 class="cb-ocean-title">Индекс SLA Performance</h2>
+
+                <div class="cb-gauge-wrap" data-cb-gauge th:attr="data-score=${dashboard.slaCompliancePercent}">
+                    <svg viewBox="0 0 240 136" class="cb-gauge-svg" role="img"
+                         th:attr="aria-label='Соблюдение SLA ' + ${dashboard.slaCompliancePercent} + '%'">
+                        <defs>
+                            <linearGradient id="cbSlaGaugeGrad" x1="0" x2="1" y1="0" y2="0">
+                                <stop offset="0" style="stop-color:var(--cb-oc-2)"/>
+                                <stop offset="0.55" style="stop-color:var(--cb-oc-1)"/>
+                                <stop offset="1" style="stop-color:var(--cb-oc-3)"/>
+                            </linearGradient>
+                        </defs>
+                        <g class="cb-gauge-ticks"></g>
+                        <path d="M30 125 A90 90 0 0 1 210 125" fill="none" stroke="var(--cb-well)" stroke-width="16" stroke-linecap="round"/>
+                        <path class="cb-gauge-arc" d="M30 125 A90 90 0 0 1 210 125" fill="none" stroke="url(#cbSlaGaugeGrad)" stroke-width="16" stroke-linecap="round"/>
+                        <circle class="cb-gauge-knob-outer" r="10" cx="30" cy="125" fill="var(--cb-surface)" stroke="var(--cb-primary)" stroke-width="3"/>
+                        <circle class="cb-gauge-knob-inner" r="4" cx="30" cy="125" fill="var(--cb-primary)"/>
+                    </svg>
+                    <div class="cb-gauge-center">
+                        <b class="cb-gauge-val cb-gauge-num tabular" th:text="${dashboard.slaCompliancePercent} + '%'">81.8%</b>
+                        <small class="cb-gauge-sub tabular" th:text="'в срок ' + ${dashboard.slaMetCount} + ' из ' + (${dashboard.slaMetCount} + ${dashboard.slaBreachedCount})">в срок 9 из 11</small>
+                    </div>
+                </div>
+
+                <div class="cb-ocean-note">
+                    <h3 th:text="${dashboard.slaCompliancePercent >= 85} ? 'Стабильно выше цели' : (${dashboard.slaCompliancePercent >= 70} ? 'Хороший уровень, есть резерв роста' : 'Требуется внимание к просрочкам')">Статус SLA</h3>
+                    <p th:text="${dashboard.slaBreachedCount == 0} ? 'Просроченных заявок нет — все линии укладываются в дедлайны.' : 'Просрочено заявок: ' + ${dashboard.slaBreachedCount} + '. Проверьте приоритеты и загрузку линий L2/L3.'">Сводка SLA</p>
+                </div>
+
+                <a th:href="@{/rules}" class="cb-ocean-link">Настроить правила SLA →</a>
+            </section>
+
+            <section class="gd-panel">
+                <h2 class="panel-title">Рейтинг инженеров (закрыто и CSAT)</h2>
+                <p class="muted" style="margin-bottom:10px;font-size:12px;">Количество завершённых заявок и средняя оценка качества.</p>
+                <div class="chart-box"><canvas id="engineerChart"></canvas></div>
+            </section>
         </div>
 
         <div class="charts-grid">
@@ -48,23 +141,17 @@
             </section>
 
             <section class="gd-panel">
-                <h2 class="panel-title">Рейтинг инженеров (закрыто и CSAT)</h2>
-                <p class="muted" style="margin-bottom:10px;font-size:12px;">Количество завершённых заявок и средняя оценка качества.</p>
-                <div class="chart-box"><canvas id="engineerChart"></canvas></div>
-            </section>
-
-            <section class="gd-panel">
                 <h2 class="panel-title">Топ самых ломающихся узлов CMDB</h2>
                 <p class="muted" style="margin-bottom:10px;font-size:12px;">Количество обращений и проактивных инцидентов на единицу техники.</p>
                 <div class="chart-box"><canvas id="faultyAssetsChart"></canvas></div>
             </section>
-
-            <section class="gd-panel">
-                <h2 class="panel-title">Трудозатраты по оборудованию (мин)</h2>
-                <p class="muted" style="margin-bottom:10px;font-size:12px;">Помогает планировать замену техники и ИТ-бюджет.</p>
-                <div class="chart-box"><canvas id="effortChart"></canvas></div>
-            </section>
         </div>
+
+        <section class="gd-panel" style="margin-bottom:20px;">
+            <h2 class="panel-title">Трудозатраты по оборудованию (мин)</h2>
+            <p class="muted" style="margin-bottom:10px;font-size:12px;">Помогает планировать замену техники и ИТ-бюджет.</p>
+            <div class="chart-box"><canvas id="effortChart"></canvas></div>
+        </section>
 
         <div class="charts-grid">
             <section class="gd-panel">
@@ -130,9 +217,30 @@
     let cachedData = null;
     let charts = [];
 
+    function readCssVar(name, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
+    }
+
     function paletteForTheme() {
+        const skin = document.documentElement.getAttribute('data-skin') || 'corbel';
         const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+        if (skin === 'corbel') {
+            return {
+                font: '"Manrope", "Segoe UI", system-ui, sans-serif',
+                text: readCssVar('--cb-muted', isLight ? '#4c5a65' : '#a7b3bb'),
+                grid: readCssVar('--cb-line', isLight ? 'rgba(20, 32, 42, 0.09)' : 'rgba(255, 255, 255, 0.09)'),
+                primary: readCssVar('--cb-c1', '#2a6f9a'),
+                secondary: readCssVar('--cb-c2', '#8ec3ea'),
+                ok: readCssVar('--cb-up', '#22735c'),
+                bad: readCssVar('--cb-down', '#b1412a'),
+                warn: readCssVar('--cb-c4', '#df7659')
+            };
+        }
+
         return {
+            font: '"Instrument Sans", "Inter", "Segoe UI", sans-serif',
             text: isLight ? '#374151' : '#b7bdc1',
             grid: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(231, 239, 244, 0.08)',
             primary: isLight ? '#111827' : '#e5eaee',
@@ -152,7 +260,7 @@
         destroyCharts();
         const p = paletteForTheme();
         Chart.defaults.color = p.text;
-        Chart.defaults.font.family = '"Instrument Sans", "Inter", "Segoe UI", sans-serif';
+        Chart.defaults.font.family = p.font;
 
         // 1. SLA Doughnut
         charts.push(new Chart(document.getElementById('slaChart'), {
@@ -168,7 +276,7 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: '64%',
+                cutout: '66%',
                 plugins: { legend: { position: 'bottom' } }
             }
         }));
@@ -183,13 +291,13 @@
                         label: 'Закрыто заявок',
                         data: data.engineerKpis.map(e => e.resolvedCount),
                         backgroundColor: p.primary,
-                        borderRadius: 6
+                        borderRadius: 8
                     },
                     {
                         label: 'Средний CSAT (×1)',
                         data: data.engineerKpis.map(e => e.avgCsat),
                         backgroundColor: p.ok,
-                        borderRadius: 6
+                        borderRadius: 8
                     }
                 ]
             },
@@ -213,7 +321,7 @@
                     label: 'Инцидентов',
                     data: data.faultyAssets.map(a => a.incidentCount),
                     backgroundColor: p.warn,
-                    borderRadius: 6
+                    borderRadius: 8
                 }]
             },
             options: {
@@ -237,7 +345,7 @@
                     label: 'Минуты',
                     data: data.faultyAssets.map(a => a.totalMinutes),
                     backgroundColor: p.secondary,
-                    borderRadius: 6
+                    borderRadius: 8
                 }]
             },
             options: {

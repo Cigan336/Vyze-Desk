@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
+    long countByStatusIn(Collection<TicketStatus> statuses);
     long countByAssigneeAndStatusIn(UserAccount assignee, Collection<TicketStatus> statuses);
     boolean existsByAssetAndStatusIn(Asset asset, Collection<TicketStatus> statuses);
     List<Ticket> findAllByOrderByCreatedAtDesc();

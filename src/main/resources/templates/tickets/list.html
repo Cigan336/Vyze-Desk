@@ -19,15 +19,15 @@
 
         <!-- Служебная полоса KPI только для инженеров и руководителя -->
         <div class="kpi-strip" th:if="${!isEmployee}">
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-sky">
                 <div class="kpi-label">Всего в выборке</div>
                 <div class="kpi-value tabular" th:text="${#lists.size(tickets)}">0</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-mint">
                 <div class="kpi-label">Открытые</div>
                 <div class="kpi-value tabular" th:text="${openCount}">0</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-card cb-tile-coral">
                 <div class="kpi-label">Проактивные (мониторинг)</div>
                 <div class="kpi-value tabular" th:text="${proactiveCount}">0</div>
             </div>
